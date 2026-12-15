@@ -6806,7 +6806,7 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
 <script>
 (function () {
   'use strict';
-  if (window.CMSentinel) return;
+  if (window.CMSentinel && window.CMSentinel.version >= 3) return;   // v3 replaces older pastes
 
   var CFG = {
     brand: 'Cultural Musings',
@@ -6815,6 +6815,11 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
     linkChecksPerCycle: 8,  // internal links probed per cycle (rotating)
     autoRepair: true,       // safe runtime repairs (attributes only, no visual change)
     autoSEO: true,          // fill ONLY missing head tags, never override yours
+    fixOverlaps: true,      // nudge floating buttons that sit on top of each other
+    ui: 'always',           // 'always' = everyone sees the panel | 'admin' = only with ?sentinel=1 | false = hidden
+    uiPosition: 'top-right',// top-right | top-left | bottom-left | bottom-right (also draggable)
+    githubRepo: '',         // your agent repo, e.g. 'ramachandra1975/sentinel' (enables the GitHub buttons)
+    toastMs: 7000,          // how long the summary pop-up stays
     analytics: true,        // cookieless, honours Do-Not-Track
     maxLog: 60
   };
@@ -6881,8 +6886,8 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
     var f = (img.getAttribute('src') || '').split('?')[0].split('/').pop().replace(/\.[a-z0-9]+$/i, '');
     return f.replace(/[-_]+/g, ' ').trim();
   }
-  var repair = safe(function () {
-    if (!CFG.autoRepair) return;
+  var repair = safe(function (force) {
+    if (!CFG.autoRepair && !force) return;
     var d = document, h = d.head, i, e;
     if (!d.documentElement.lang) { d.documentElement.lang = 'en'; bump('lang'); }
     if (!d.querySelector('meta[name=viewport]')) {
@@ -6902,6 +6907,42 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
     }
     var fr = d.querySelectorAll('iframe:not([title])');
     for (i = 0; i < fr.length; i++) { fr[i].setAttribute('title', fr[i].src ? fr[i].src.split('/')[2] : 'embedded content'); bump('iframe-title'); }
+  });
+
+
+  /* ---------- 2b. Floating-element overlap detector / fixer ---------- */
+  function floaters() {
+    var out = [], els = document.body.querySelectorAll('*'), lim = Math.min(els.length, 4000), i;
+    for (i = 0; i < lim; i++) {
+      var el = els[i];
+      if (el === host) continue;
+      var cs = getComputedStyle(el);
+      if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight) continue;
+      out.push({ el: el, r: r, cs: cs });
+    }
+    return out;
+  }
+  function nm(el) { return '<' + el.tagName.toLowerCase() + '> "' + String(el.textContent || el.id || el.className || '').replace(/\s+/g, ' ').trim().slice(0, 24) + '"'; }
+  var overlapCheck = safe(function (apply) {
+    var f = floaters(), i, j, n = 0;
+    for (i = 0; i < f.length; i++) for (j = i + 1; j < f.length; j++) {
+      var A = f[i], B = f[j];
+      if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
+      var w = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left);
+      var h = Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top);
+      if (w <= 4 || h <= 4) continue;
+      n++;
+      if (apply && !B.el.dataset.cmShifted) {
+        var s = h + 10, st = B.el.style;
+        if (B.r.top > innerHeight / 2) { var b = parseFloat(B.cs.bottom); st.bottom = ((isNaN(b) ? innerHeight - B.r.bottom : b) + s) + 'px'; st.top = 'auto'; }
+        else { var t = parseFloat(B.cs.top); st.top = ((isNaN(t) ? B.r.top : t) + s) + 'px'; st.bottom = 'auto'; }
+        B.el.dataset.cmShifted = '1'; bump('overlap-fixed');
+        note('layout', 'info', 'Moved ' + nm(B.el) + ' clear of ' + nm(A.el));
+      } else if (!B.el.dataset.cmShifted) note('layout', 'warn', 'Floating elements overlap: ' + nm(A.el) + ' / ' + nm(B.el));
+    }
+    return n;
   });
 
   /* ---------- 3. Routine checks ---------- */
@@ -7031,6 +7072,152 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
     });
   })();
 
+
+  /* ---------- 5b. On-screen panel (dropdown) ---------- */
+  var host = null, root = null, toasted = false, toastT = 0, tab = 'status';
+  function esc(x) { return String(x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function status() {
+    var e = 0, w = 0; log.forEach(function (r) { if (r.sev === 'error') e++; else if (r.sev === 'warn') w++; });
+    return { site: location.hostname, errors: e, warnings: w, repairs: fixed, perf: perf, stats: stats, uptimeMs: Date.now() - started };
+  }
+  function totalFixed() { var n = 0; for (var k in fixed) n += fixed[k]; return n; }
+  function buildUI() {
+    if (host || !CFG.ui || !document.body) return;
+    if (CFG.ui === 'admin' && !(/[?&]sentinel=1/.test(location.search) || load('cm_sentinel_admin'))) return;
+    var pos = CFG.uiPosition || 'top-left', top = pos.indexOf('top') === 0, left = pos.indexOf('left') > 0;
+    var saved = load('cm_sentinel_pos2');
+    host = document.createElement('div'); host.id = 'cm-sentinel-host';
+    host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;' + (saved ? 'left:' + saved.x + 'px;top:' + saved.y + 'px;' :
+      (top ? 'top:6px;' : 'bottom:6px;') + (left ? 'left:6px;' : 'right:6px;'));
+    root = host.attachShadow({ mode: 'open' });
+    var side = (top ? 'top' : 'bottom') + ':34px;' + (left ? 'left' : 'right') + ':0;';
+    root.innerHTML = '<style>' +
+      ':host{font:13px/1.4 system-ui,Segoe UI,Arial,sans-serif;color:#1a1a1a}@media print{:host{display:none!important}}' +
+      '*{box-sizing:border-box}button{font:inherit;cursor:pointer}' +
+      '.fab{position:relative;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:#2e7d32;color:#fff;font-size:14px;line-height:1;padding:0;box-shadow:0 1px 6px rgba(0,0,0,.35);touch-action:none}' +
+      '.fab.warn{background:#ef6c00}.fab.bad{background:#c62828}' +
+      '.bd{position:absolute;top:-6px;right:-8px;min-width:16px;height:16px;border-radius:8px;background:#111;color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 3px}' +
+      '.panel,.toast{position:absolute;' + side + 'background:#fff;border:1px solid #d0d0d0;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.28);width:min(330px,92vw)}' +
+      '.panel{display:none;max-height:70vh;overflow:auto}.panel.open{display:block}' +
+      '.toast{display:none;padding:9px 12px;cursor:pointer}.toast.show{display:block}' +
+      '.hd{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid #eee;font-weight:600}' +
+      '.x{border:0;background:none;font-size:16px;color:#666}' +
+      '.g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 12px}' +
+      '.g div{background:#f5f5f5;border-radius:6px;padding:5px;text-align:center;font-size:11px;color:#555}.g b{display:block;font-size:15px;color:#111}' +
+      '.bt{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}' +
+      '.bt button{border:1px solid #b00000;background:#fff;color:#b00000;border-radius:6px;padding:5px 9px;font-size:12px}.bt button.p{background:#b00000;color:#fff}' +
+      'h4{margin:0;padding:6px 12px;background:#fafafa;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#777}' +
+      '.it{padding:5px 12px;border-bottom:1px solid #f0f0f0;font-size:12px;word-break:break-word}.it i{font-style:normal;font-weight:700;margin-right:4px}' +
+      '.tabs{display:flex;border-bottom:1px solid #eee}.tabs button{flex:1;border:0;background:#fafafa;padding:7px;font-size:12px;color:#555}.tabs button.on{background:#fff;color:#b00000;font-weight:700;box-shadow:inset 0 -2px #b00000}' +
+      '.gd{padding:4px 12px 10px;font-size:12px}.gd ol{margin:4px 0 8px;padding-left:18px}.gd li{margin:4px 0}.gd p{margin:4px 0}.gd code{background:#f3f3f3;padding:0 3px;border-radius:3px}' +
+      '.gd a.lk{display:inline-block;margin:2px 4px 2px 0;padding:5px 9px;border:1px solid #b00000;border-radius:6px;color:#b00000;text-decoration:none}.gd .no{color:#777}' +
+      '.error i{color:#c62828}.warn i{color:#ef6c00}.info i{color:#2e7d32}.mut{padding:8px 12px;color:#777;font-size:12px}' +
+      '</style><button class="fab" aria-label="Sentinel health" aria-expanded="false" title="Sentinel">&#128737;<span class="bd">&#10003;</span></button>' +
+      '<div class="toast" role="status"></div><div class="panel" role="dialog" aria-label="Sentinel panel"></div>';
+    document.body.appendChild(host);
+    var fab = root.querySelector('.fab'), panel = root.querySelector('.panel'), dragged = false;
+    fab.addEventListener('pointerdown', function (ev) {
+      var sx = ev.clientX, sy = ev.clientY, r = host.getBoundingClientRect(); dragged = false;
+      function mv(e) {
+        if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) < 6 && !dragged) return;
+        dragged = true; var x = Math.max(0, Math.min(innerWidth - 30, r.left + e.clientX - sx)), y = Math.max(0, Math.min(innerHeight - 30, r.top + e.clientY - sy));
+        host.style.left = x + 'px'; host.style.top = y + 'px'; host.style.right = 'auto'; host.style.bottom = 'auto'; save('cm_sentinel_pos2', { x: x, y: y });
+      }
+      function up() { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }
+      addEventListener('pointermove', mv); addEventListener('pointerup', up);
+    });
+    fab.addEventListener('click', function () { if (dragged) return; togglePanel(); });
+    root.querySelector('.toast').addEventListener('click', function () { hideToast(); togglePanel(true); });
+    root.addEventListener('click', function (ev) {
+      var a = ev.target.getAttribute && ev.target.getAttribute('data-act'); if (!a) return; if (ev.target.tagName === 'A') ev.preventDefault();
+      if (a === 'close') togglePanel(false);
+      if (a === 'run') { ev.target.textContent = 'Checking…'; run(); setTimeout(render, 3600); }
+      if (a === 'repair') { var b4 = totalFixed(); repair(true); overlapCheck(true); render(); showToast('Repair done: ' + (totalFixed() - b4) + ' item(s) fixed on this page.'); }
+      if (a === 'copy') copyReport();
+      if (a === 'clear') { log.length = 0; save(LSK, { log: log, fixed: fixed }); render(); }
+      if (a === 'auto') { CFG.autoRepair = !CFG.autoRepair; render(); }
+      if (a === 'tab-status') { tab = 'status'; render(); }
+      if (a === 'tab-guide') { tab = 'guide'; render(); }
+      if (a === 'gh-issue') openIssue();
+    });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape') togglePanel(false); });
+    render();
+  }
+  function togglePanel(force) {
+    if (!root) return; var p = root.querySelector('.panel'), open = force === undefined ? !p.classList.contains('open') : force;
+    p.classList.toggle('open', open); root.querySelector('.fab').setAttribute('aria-expanded', open); if (open) { hideToast(); render(); }
+  }
+  var GUIDE = '' +
+    '<h4>Two kinds of repair</h4><div class="gd">' +
+    '<p><b>1. In the visitor\'s browser (this snippet, automatic).</b> Small, safe things:</p><ol>' +
+    '<li>missing alt text, language and viewport tags</li><li>links that open in a new tab (adds <code>noopener</code>)</li><li>iframe titles</li>' +
+    '<li>a broken image gets one retry</li><li>floating buttons that overlap get moved apart</li><li>missing SEO tags get filled in</li></ol>' +
+    '<p class="no">It only reports broken features, JavaScript errors, duplicate ids, dead links and unclosed tags. It does not change your files, and the repair is redone on every page load.</p>' +
+    '<p><b>2. In your code (GitHub agent, permanent).</b> It reads your HTML source, asks Claude for the smallest fixes, keeps a fix only if the checks improve, and opens a pull request. Nothing goes live until you click Merge. Needs the one-time setup below.</p></div>' +
+    '<h4>Set up the GitHub agent (once)</h4><div class="gd"><ol>' +
+    '<li>On github.com create a <b>private</b> repo named <code>sentinel</code>.</li>' +
+    '<li>Unzip <code>sentinel.zip</code> and upload its contents to that repo, including the hidden <code>.github</code> folder.</li>' +
+    '<li>Open <code>sentinel.config.json</code> and replace each <code>REPLACE_...</code> with the repo that holds that site, e.g. <code>ramachandra1975/sangeethalibrary</code>.</li>' +
+    '<li>Get an API key at console.anthropic.com. In the sentinel repo: Settings, Secrets and variables, Actions, New secret named <code>ANTHROPIC_API_KEY</code>.</li>' +
+    '<li>GitHub profile, Settings, Developer settings, Fine-grained tokens: create one for your site repos with <b>Contents</b> and <b>Pull requests</b> set to read and write. Save it as a secret named <code>SENTINEL_PAT</code>.</li>' +
+    '<li>Open the repo\'s <b>Actions</b> tab, choose <b>Sentinel</b>, Run workflow, mode <code>health</code>. Wait for the green tick.</li>' +
+    '<li>At the top of this snippet set <code>githubRepo</code> to <code>ramachandra1975/sentinel</code> so the buttons below work.</li></ol></div>' +
+    '<h4>Fix software errors with it</h4><div class="gd"><ol>' +
+    '<li>See what is broken: Status tab, then Copy report (or Report to GitHub below).</li>' +
+    '<li>Actions tab, Sentinel, Run workflow, mode <code>all</code>. It takes a few minutes.</li>' +
+    '<li>Open the <b>Pull requests</b> tab of the site\'s repo and find <code>Sentinel: automated fixes</code>. Its description lists every error and what was changed.</li>' +
+    '<li>Open the Vercel preview link on the pull request and test the page.</li>' +
+    '<li>Happy? Click <b>Merge</b>. Not happy? Click <b>Close</b>; nothing changes.</li>' +
+    '<li>After setup it runs by itself: health checks every 6 hours, repairs and marketing every Monday.</li></ol>' +
+    '<p class="no">The agent fixes structural HTML problems (unclosed tags, duplicate ids, missing attributes). Feature bugs and JavaScript logic errors are reported but not rewritten; send me the copied report for those.</p></div>';
+  function ghLinks() {
+    var r = CFG.githubRepo;
+    if (!r) return '<h4>GitHub shortcuts</h4><div class="gd no">Set <code>githubRepo</code> at the top of the snippet (step 7) to enable these buttons.</div>';
+    var u = 'https://github.com/' + encodeURI(r);
+    return '<h4>GitHub shortcuts</h4><div class="gd"><a class="lk" target="_blank" rel="noopener" href="' + esc(u) + '/actions">Open Actions (run agent)</a>' +
+      '<a class="lk" target="_blank" rel="noopener" href="' + esc(u) + '/pulls">Review pull requests</a>' +
+      '<a class="lk" href="#" data-act="gh-issue">Report these issues to GitHub</a></div>';
+  }
+  function openIssue() {
+    if (!CFG.githubRepo) { showToast('Set githubRepo at the top of the snippet first (guide step 7).'); return; }
+    var st = status(), lines = log.filter(function (r) { return r.sev !== 'info'; }).slice(-15).map(function (r) { return '- [' + r.sev + '] ' + r.type + ': ' + r.msg + (r.n > 1 ? ' (x' + r.n + ')' : ''); }).join('\n');
+    var body = 'Page: ' + location.href + '\nErrors: ' + st.errors + ', warnings: ' + st.warnings + '\n\n' + (lines || 'No issues logged.');
+    window.open('https://github.com/' + CFG.githubRepo + '/issues/new?title=' + encodeURIComponent('Sentinel report: ' + location.hostname) + '&body=' + encodeURIComponent(body.slice(0, 4500)), '_blank', 'noopener');
+  }
+  function render() {
+    if (!root) return;
+    var st = status(), lvl = st.errors ? 'bad' : (st.warnings ? 'warn' : 'ok'), n = st.errors + st.warnings;
+    root.querySelector('.fab').className = 'fab ' + (lvl === 'ok' ? '' : lvl);
+    root.querySelector('.bd').textContent = n ? (n > 99 ? '99+' : n) : '\u2713';
+    var p = root.querySelector('.panel'); if (!p.classList.contains('open')) return;
+    var head = '<div class="hd"><span>Sentinel \u00B7 ' + esc(location.hostname) + '</span><button class="x" data-act="close" aria-label="Close">\u00D7</button></div>' +
+      '<div class="tabs"><button data-act="tab-status" class="' + (tab === 'status' ? 'on' : '') + '">Status</button><button data-act="tab-guide" class="' + (tab === 'guide' ? 'on' : '') + '">Repair guide</button></div>';
+    if (tab === 'guide') { p.innerHTML = head + GUIDE + ghLinks(); return; }
+    var items = log.slice().reverse().filter(function (r) { return r.sev !== 'info'; }).slice(0, 12).map(function (r) {
+      return '<div class="it ' + esc(r.sev) + '"><i>' + (r.sev === 'error' ? '\u25CF' : '\u25B2') + '</i><b>' + esc(r.type) + '</b> ' + esc(r.msg) + (r.n > 1 ? ' \u00D7' + r.n : '') + '</div>';
+    }).join('');
+    var reps = Object.keys(fixed).map(function (k) { return '<div class="it info"><i>\u2713</i>' + esc(k) + ' \u00D7' + fixed[k] + '</div>'; }).join('');
+    p.innerHTML = head +
+      '<div class="g"><div><b>' + st.errors + '</b>errors</div><div><b>' + st.warnings + '</b>warnings</div><div><b>' + totalFixed() + '</b>repaired</div><div><b>' + (perf.lcp ? (perf.lcp / 1000).toFixed(1) + 's' : '\u2014') + '</b>LCP</div></div>' +
+      '<div class="bt"><button class="p" data-act="run">Run check now</button><button class="p" data-act="repair">Repair now</button><button data-act="copy">Copy report</button><button data-act="clear">Clear</button><button data-act="auto">Auto-repair: ' + (CFG.autoRepair ? 'ON' : 'OFF') + '</button></div>' +
+      '<h4>Issues found</h4>' + (items || '<div class="mut">No issues logged. Page looks healthy.</div>') +
+      '<h4>Repaired automatically (in this browser)</h4>' + (reps || '<div class="mut">Nothing needed repair yet.</div>') +
+      '<div class="mut">Permanent fixes to your code need the GitHub agent. See the <a href="#" data-act="tab-guide" style="color:#b00000">Repair guide</a>.</div>' +
+      '<div class="mut">Last check: ' + (lastRun ? new Date(lastRun).toLocaleTimeString() : 'pending') + '</div>';
+  }
+  function showToast(msg) {
+    if (!root) return; var t = root.querySelector('.toast'), st = status();
+    t.textContent = msg || ('Sentinel checked this page: ' + st.errors + ' error(s), ' + st.warnings + ' warning(s), ' + totalFixed() + ' auto-repaired. Tap for details.');
+    t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hideToast, CFG.toastMs); toasted = true;
+  }
+  function hideToast() { if (root) root.querySelector('.toast').classList.remove('show'); }
+  function copyReport() {
+    var txt = JSON.stringify({ status: status(), issues: log.map(function (r) { return { type: r.type, sev: r.sev, msg: r.msg, n: r.n || 1, page: r.page }; }) }, null, 2);
+    function done() { showToast('Report copied. Paste it to Claude.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+    function fallback() { var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); }
+  }
+
   /* ---------- 6. Reporting + scheduler ---------- */
   function flush(final) {
     save(LSK, { log: log, fixed: fixed }); save(LSS, stats);
@@ -7046,10 +7233,11 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
   }
   var run = safe(function () {
     lastRun = Date.now();
-    repair(); domChecks(); perfChecks(); linkChecks(); sourceCheck(); seo();
-    setTimeout(function () { flush(false); }, 3000);
+    repair(); overlapCheck(CFG.fixOverlaps); domChecks(); perfChecks(); linkChecks(); sourceCheck(); seo();
+    setTimeout(function () { flush(false); render(); if (!toasted) showToast(); }, 3000);
   });
   function boot() {
+    buildUI();
     setTimeout(function () { idle(run); }, 2500);
     setInterval(function () { idle(run); }, CFG.intervalMin * 60000);
     document.addEventListener('visibilitychange', function () {
@@ -7060,15 +7248,16 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
   if (document.readyState === 'complete') boot(); else addEventListener('load', boot);
 
   window.CMSentinel = {
+    version: 3,
     run: run,
-    status: function () {
-      var e = log.filter(function (r) { return r.sev === 'error'; }).length;
-      return { site: location.hostname, errors: e, warnings: log.length - e, repairs: fixed, perf: perf, stats: stats, uptimeMs: Date.now() - started };
-    },
+    repair: function () { repair(true); overlapCheck(true); render(); return status(); },
+    status: status,
     log: function () { return log.slice(); },
+    open: function () { buildUI(); togglePanel(true); },
     config: CFG
   };
 })();
 </script>
-<!-- ===== end Sentinel ===== -->
-</body></html>
+</body>
+</html>
+	
