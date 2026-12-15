@@ -7513,6 +7513,205 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject); else inject();
 })();
 </script>
+	 <!-- VistaraXR: Dimensions 1D–12D lab with VR + AR (additive) -->
+<style>
+  #vxd-open{position:fixed;left:14px;bottom:14px;z-index:2147483000;padding:11px 18px;border-radius:999px;
+    border:1px solid rgba(120,200,255,.55);background:#16206b;color:#fff;font:600 14px/1 system-ui,sans-serif;
+    cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  #vxd-root{position:fixed;inset:0;z-index:2147483001;background:#0b1040;display:none;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #vxd-stage{position:absolute;inset:0;touch-action:none}
+  #vxd-stage canvas{display:block;width:100%;height:100%}
+  #vxd-bar{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(transparent,rgba(5,8,40,.92) 35%);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  #vxd-bar button{padding:9px 14px;border-radius:10px;border:1px solid rgba(120,200,255,.55);background:#2b3a8f;color:#fff;
+    font:600 13px system-ui,sans-serif;cursor:pointer}
+  #vxd-bar button:disabled{opacity:.4;cursor:not-allowed}
+  #vxd-n{font:700 28px/1 system-ui,sans-serif;min-width:64px}
+  #vxd-range{flex:1 1 160px;min-width:140px}
+  #vxd-cap{flex:1 1 100%;font-size:12.5px;opacity:.85}
+  #vxd-msg{flex:1 1 100%;font-size:12px;color:#ffd27a}
+</style>
+
+<button id="vxd-open" type="button">Dimensions 1D–12D</button>
+<div id="vxd-root">
+  <div id="vxd-stage"></div>
+  <div id="vxd-bar">
+    <span id="vxd-n">4D</span>
+    <input id="vxd-range" type="range" min="1" max="12" step="1" value="4">
+    <button id="vxd-play" type="button">Pause</button>
+    <button id="vxd-vr" type="button">Enter VR</button>
+    <button id="vxd-ar" type="button">Enter AR</button>
+    <button id="vxd-close" type="button">Close</button>
+    <div id="vxd-cap"></div>
+    <div id="vxd-msg"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var LABELS = ['Intensity profile (line)','Image plane (x, y)','Volume (x, y, z)','+ Time (t)',
+    '+ Channel / wavelength (c)','+ Stage position / tile (p)','+ View angle (θ)','+ Illumination / phase',
+    '+ Experimental condition','+ Replicate / subject','+ Modality (fusion)','+ Scale / resolution level'];
+  var $ = function (id) { return document.getElementById(id); };
+  var T, renderer, scene, cam, group, bg, built = null, xrMode = null;
+  var n = 4, t = 0, playing = true, last = 0, started = false;
+
+  function loadThree(cb) {
+    if (window.THREE) return cb();
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.onload = cb; s.onerror = function () { msg('Could not load 3D library.'); };
+    document.head.appendChild(s);
+  }
+  function msg(m) { $('vxd-msg').textContent = m || ''; }
+
+  function init() {
+    T = window.THREE;
+    var stage = $('vxd-stage');
+    renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.xr.enabled = true;
+    renderer.xr.setReferenceSpaceType('local');
+    stage.appendChild(renderer.domElement);
+    scene = new T.Scene(); bg = new T.Color(0x0b1040); scene.background = bg;
+    cam = new T.PerspectiveCamera(60, 1, 0.01, 100); cam.position.set(0, 0, 3);
+    group = new T.Group(); scene.add(group);
+
+    // drag to rotate on desktop/phone screen
+    var drag = null;
+    stage.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
+    window.addEventListener('pointerup', function () { drag = null; });
+    window.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      group.rotation.y += (e.clientX - drag.x) * 0.01; group.rotation.x += (e.clientY - drag.y) * 0.01;
+      drag.x = e.clientX; drag.y = e.clientY;
+    });
+    window.addEventListener('resize', resize);
+
+    // XR: select (trigger / screen tap) cycles to the next dimension
+    [0, 1].forEach(function (i) {
+      var c = renderer.xr.getController(i);
+      c.addEventListener('select', function () { setN(n % 12 + 1); });
+      scene.add(c);
+    });
+    renderer.xr.addEventListener('sessionstart', function () {
+      group.position.set(0, 0, -1.3); group.scale.setScalar(0.35);
+      if (xrMode === 'ar') scene.background = null;
+    });
+    renderer.xr.addEventListener('sessionend', function () {
+      group.position.set(0, 0, 0); group.scale.setScalar(1); scene.background = bg; xrMode = null;
+    });
+
+    renderer.setAnimationLoop(frame);
+    setN(n); resize();
+  }
+
+  function resize() {
+    if (!renderer) return;
+    var s = $('vxd-stage'), w = s.clientWidth || innerWidth, h = s.clientHeight || innerHeight;
+    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+
+  function build() {
+    if (built) {
+      group.remove(built.lines); group.remove(built.pts);
+      built.lines.geometry.dispose(); built.pts.geometry.dispose();
+    }
+    var D = Math.max(n, 3), V = 1 << n, E = n * (V >> 1), i, b, e = 0;
+    var base = new Float32Array(V * D), k = 1 / Math.sqrt(n);
+    for (i = 0; i < V; i++) for (b = 0; b < n; b++) base[i * D + b] = ((i >> b) & 1 ? 1 : -1) * k;
+    var ea = new Uint32Array(E * 2), col = new Float32Array(E * 6), c = new T.Color();
+    for (i = 0; i < V; i++) for (b = 0; b < n; b++) if (!((i >> b) & 1)) {
+      ea[2 * e] = i; ea[2 * e + 1] = i | (1 << b);
+      c.setHSL(b / n * 0.85, 0.9, 0.6);
+      col.set([c.r, c.g, c.b, c.r, c.g, c.b], 6 * e); e++;
+    }
+    var lg = new T.BufferGeometry();
+    lg.setAttribute('position', new T.BufferAttribute(new Float32Array(E * 6), 3));
+    lg.setAttribute('color', new T.BufferAttribute(col, 3));
+    var lines = new T.LineSegments(lg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }));
+    var pg = new T.BufferGeometry();
+    pg.setAttribute('position', new T.BufferAttribute(new Float32Array(V * 3), 3));
+    var pts = new T.Points(pg, new T.PointsMaterial({ color: 0xffffff, size: n > 9 ? 0.015 : 0.04, sizeAttenuation: true }));
+    lines.frustumCulled = false; pts.frustumCulled = false;
+    group.add(lines); group.add(pts);
+    built = { D: D, V: V, E: E, base: base, cur: new Float32Array(base), ea: ea, lines: lines, pts: pts };
+    $('vxd-cap').textContent = n + 'D · ' + V + ' vertices · ' + E + ' edges · ' + LABELS[n - 1] +
+      (n > 3 ? ' · projected to 3D (edge colour = which dimension it runs along)' : ' · exact');
+  }
+
+  function update() {
+    if (!built) return;
+    var B = built, D = B.D, V = B.V, cur = B.cur, ea = B.ea, o, i, p, d, k;
+    cur.set(B.base);
+    if (n > 3) {
+      for (p = 0; p < D; p++) {
+        var a = t * (0.22 + 0.09 * p), cs = Math.cos(a), sn = Math.sin(a), i1 = p, i2 = (p + 1) % D;
+        for (i = 0; i < V; i++) {
+          o = i * D; var x = cur[o + i1], y = cur[o + i2];
+          cur[o + i1] = x * cs - y * sn; cur[o + i2] = x * sn + y * cs;
+        }
+      }
+      for (d = D; d > 3; d--) for (i = 0; i < V; i++) {   // project dimension d down into d-1
+        o = i * D; var s = 1 / (1 - 0.4 * Math.tanh(cur[o + d - 1] * 1.5));
+        for (k = 0; k < d - 1; k++) cur[o + k] *= s;
+      }
+    }
+    var mr = 1e-6;
+    for (i = 0; i < V; i++) { o = i * D; var r = cur[o] * cur[o] + cur[o + 1] * cur[o + 1] + cur[o + 2] * cur[o + 2]; if (r > mr) mr = r; }
+    var sc = 1.4 / Math.sqrt(mr);
+    var pp = B.pts.geometry.attributes.position.array, lp = B.lines.geometry.attributes.position.array;
+    for (i = 0; i < V; i++) for (k = 0; k < 3; k++) pp[i * 3 + k] = cur[i * D + k] * sc;
+    for (var e = 0; e < B.E; e++) {
+      var A = ea[2 * e] * D, C = ea[2 * e + 1] * D;
+      for (k = 0; k < 3; k++) { lp[6 * e + k] = cur[A + k] * sc; lp[6 * e + 3 + k] = cur[C + k] * sc; }
+    }
+    B.pts.geometry.attributes.position.needsUpdate = true;
+    B.lines.geometry.attributes.position.needsUpdate = true;
+  }
+
+  function frame(now) {
+    var dt = last ? Math.min((now - last) / 1000, 0.1) : 0; last = now;
+    if (playing) { t += dt; group.rotation.y += dt * 0.15; }
+    update(); renderer.render(scene, cam);
+  }
+
+  function setN(v) { n = Math.max(1, Math.min(12, v | 0)); $('vxd-range').value = n; $('vxd-n').textContent = n + 'D'; build(); }
+
+  function enter(mode) {
+    if (!navigator.xr) return msg('WebXR is not available in this browser.');
+    xrMode = mode;
+    navigator.xr.requestSession(mode === 'ar' ? 'immersive-ar' : 'immersive-vr', { optionalFeatures: ['local-floor'] })
+      .then(function (s) { renderer.xr.setSession(s); })
+      .catch(function (e) { xrMode = null; msg('Could not start ' + mode.toUpperCase() + ': ' + e.message); });
+  }
+
+  function checkXR() {
+    ['vr', 'ar'].forEach(function (m) {
+      var btn = $('vxd-' + m);
+      if (!navigator.xr || !navigator.xr.isSessionSupported) { btn.disabled = true; btn.title = 'WebXR not available here'; return; }
+      navigator.xr.isSessionSupported('immersive-' + m).then(function (ok) {
+        if (!ok) { btn.disabled = true; btn.title = m.toUpperCase() + ' not supported on this device/browser'; }
+      }).catch(function () { btn.disabled = true; });
+    });
+  }
+
+  $('vxd-open').addEventListener('click', function () {
+    $('vxd-root').style.display = 'block';
+    if (started) { resize(); return; }
+    started = true; loadThree(function () { init(); checkXR(); });
+  });
+  $('vxd-close').addEventListener('click', function () {
+    if (renderer && renderer.xr.getSession && renderer.xr.getSession()) renderer.xr.getSession().end();
+    $('vxd-root').style.display = 'none';
+  });
+  $('vxd-range').addEventListener('input', function (e) { setN(+e.target.value); });
+  $('vxd-play').addEventListener('click', function () { playing = !playing; this.textContent = playing ? 'Pause' : 'Play'; });
+  $('vxd-vr').addEventListener('click', function () { enter('vr'); });
+  $('vxd-ar').addEventListener('click', function () { enter('ar'); });
+})();
+</script>
 </body>
 </html>
 	
