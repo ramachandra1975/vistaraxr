@@ -7257,6 +7257,184 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
     config: CFG
   };
 })();
+<!-- ===== Vistara XR: Log in / Create account (v1). Paste ONCE, just before </body>. ===== -->
+<!-- OPTIONAL settings go ABOVE this block, for example:
+<script>window.VISTARA_AUTH={brand:"Vistara XR",accent:"#2563eb",autoOpen:"",required:false,
+ loginUrl:"https://YOUR-SERVER/api/login",signupUrl:"https://YOUR-SERVER/api/signup",resetUrl:"",logoutUrl:"",meUrl:"",redirect:"",terms:"",privacy:""};</script>
+-->
+<style>
+#vxa-ov,#vxa-bar{--bg:#ffffff;--fg:#111827;--mut:#6b7280;--bd:#d1d5db;--in:#ffffff;--ac:#2563eb;--er:#b91c1c;--ok:#15803d}
+@media(prefers-color-scheme:dark){#vxa-ov,#vxa-bar{--bg:#111827;--fg:#f3f4f6;--mut:#9ca3af;--bd:#374151;--in:#1f2937;--er:#f87171;--ok:#4ade80}}
+#vxa-bar{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2147483000;display:flex;gap:8px;align-items:center;font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#vxa-bar button{font:inherit;cursor:pointer;border-radius:999px;padding:9px 16px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#vxa-bar button.p{background:var(--ac);border-color:var(--ac);color:#fff}
+#vxa-bar .chip{display:flex;align-items:center;gap:8px}
+#vxa-bar .av{width:26px;height:26px;border-radius:50%;background:var(--ac);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+#vxa-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:210px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px;display:none}
+#vxa-menu.open{display:block}
+#vxa-menu button{display:block;width:100%;text-align:left;border:0;box-shadow:none;border-radius:8px;padding:9px 10px;background:transparent;font-weight:500}
+#vxa-menu button:hover{background:rgba(127,127,127,.15)}
+#vxa-menu .who{padding:8px 10px;font-weight:500;font-size:12px;color:var(--mut);word-break:break-all}
+#vxa-ov{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#vxa-ov.open{display:flex}
+#vxa-ov *{box-sizing:border-box}
+#vxa-card{width:100%;max-width:430px;max-height:94vh;overflow:auto;background:var(--bg);color:var(--fg);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.45);padding:24px 22px 20px}
+#vxa-card h2{margin:0 0 2px;font-size:22px}
+#vxa-card .sub{color:var(--mut);margin:0 0 14px;font-size:13px}
+#vxa-tabs{display:flex;background:rgba(127,127,127,.14);border-radius:12px;padding:4px;margin-bottom:16px}
+#vxa-tabs button{flex:1;border:0;background:transparent;color:var(--fg);padding:9px;border-radius:9px;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer}
+#vxa-tabs button.on{background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#vxa-card label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
+#vxa-card .f{position:relative}
+#vxa-card input[type=text],#vxa-card input[type=email],#vxa-card input[type=password]{width:100%;font-size:16px;font-family:inherit;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--in);color:var(--fg)}
+#vxa-card input:focus{outline:2px solid var(--ac);outline-offset:1px;border-color:var(--ac)}
+#vxa-card .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--mut);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer;padding:6px 8px}
+#vxa-card .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:13px}
+#vxa-card .row label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500}
+#vxa-card a,#vxa-card .lnk{color:var(--ac);background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}
+#vxa-card .go{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+#vxa-card .go[disabled]{opacity:.6;cursor:wait}
+#vxa-msg{min-height:20px;margin-top:12px;font-size:13px;font-weight:600}
+#vxa-msg.er{color:var(--er)}#vxa-msg.ok{color:var(--ok)}
+#vxa-str{display:flex;gap:4px;margin-top:6px}
+#vxa-str i{flex:1;height:5px;border-radius:3px;background:rgba(127,127,127,.3)}
+#vxa-strt{font-size:12px;color:var(--mut);margin-top:3px}
+#vxa-note{margin-top:14px;font-size:12px;color:var(--mut);border-top:1px solid var(--bd);padding-top:10px}
+#vxa-x{position:absolute;right:14px;top:10px;border:0;background:transparent;color:var(--mut);font-size:26px;line-height:1;cursor:pointer}
+#vxa-wrap{position:relative;width:100%;max-width:430px}
+@media print{#vxa-bar,#vxa-ov{display:none!important}}
+</style>
+<script>
+(function(){
+if(window.__VXA_V1)return;window.__VXA_V1=1;
+var C=Object.assign({brand:'Vistara XR',accent:'',autoOpen:'',required:false,bar:true,redirect:'',loginUrl:'',signupUrl:'',resetUrl:'',logoutUrl:'',meUrl:'',credentials:'include',terms:'',privacy:'',storeToken:false},window.VISTARA_AUTH||{});
+var API=!!(C.loginUrl&&C.signupUrl);
+var KU='vxa_users',KS='vxa_session',DAY=864e5;
+var cur=null,listeners=[],tab='login',view='main',busy=false,ov,card,bar;
+function $(i){return document.getElementById(i)}
+function ls(a,k,v){try{if(v===undefined)return window[a].getItem(k);if(v===null)window[a].removeItem(k);else window[a].setItem(k,v)}catch(e){return null}}
+function jp(s,d){try{var v=JSON.parse(s);return v==null?d:v}catch(e){return d}}
+function users(){return jp(ls('localStorage',KU),{})}
+function norm(e){return String(e||'').trim().toLowerCase()}
+function okEmail(e){return /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(e)&&e.length<=254}
+function b64(buf){var a=new Uint8Array(buf),s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
+function unb64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function eq(a,b){if(a.length!==b.length)return false;var d=0;for(var i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+function hash(pw,salt){return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']).then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:150000},k,256)}).then(b64)}
+function emit(){var d={user:cur};listeners.forEach(function(f){try{f(cur)}catch(e){}});try{window.dispatchEvent(new CustomEvent('vistara:auth',{detail:d}))}catch(e){}}
+function setSession(u,remember){cur={name:u.name,email:u.email,org:u.org||''};var s=JSON.stringify({u:cur,t:Date.now(),r:!!remember});ls('localStorage',KS,null);ls('sessionStorage',KS,null);ls(remember?'localStorage':'sessionStorage',KS,s);renderBar();emit()}
+function loadSession(){var s=jp(ls('sessionStorage',KS),null)||jp(ls('localStorage',KS),null);if(s&&s.u&&(!s.r||Date.now()-s.t<30*DAY))cur=s.u;else{cur=null;ls('localStorage',KS,null);ls('sessionStorage',KS,null)}}
+function clearSession(){cur=null;ls('localStorage',KS,null);ls('sessionStorage',KS,null);ls('sessionStorage','vxa_token',null);renderBar();emit()}
+/* ---- rate limiting (local mode) ---- */
+function fk(e){return 'vxa_f_'+e}
+function locked(e){var f=jp(ls('localStorage',fk(e)),null);return f&&f.until>Date.now()?Math.ceil((f.until-Date.now())/1000):0}
+function fail(e){var f=jp(ls('localStorage',fk(e)),null)||{n:0};f.n++;if(f.n>=5)f.until=Date.now()+30000*Math.min(8,f.n-4);ls('localStorage',fk(e),JSON.stringify(f))}
+/* ---- password rules ---- */
+var COMMON=['password','12345678','123456789','qwertyui','11111111','iloveyou','admin123','welcome1','password1','abc12345'];
+function score(p){var s=0;if(p.length>=8)s++;if(p.length>=12)s++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p))s++;if(/\d/.test(p)&&/[^A-Za-z0-9]/.test(p))s++;return Math.min(4,s)}
+function pwProblem(p){if(p.length<8)return 'Use at least 8 characters.';if(!/[A-Za-z]/.test(p)||!/\d/.test(p))return 'Include at least one letter and one number.';if(COMMON.indexOf(p.toLowerCase())>-1)return 'That password is too common. Pick another.';return ''}
+/* ---- server calls ---- */
+function post(url,body){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},credentials:C.credentials,body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){var j=jp(t,{});if(!r.ok)throw new Error(j.error||j.message||'Something went wrong ('+r.status+').');return j})})}
+function fromServer(j,email,name){var u=j.user||{};if(j.token&&C.storeToken)ls('sessionStorage','vxa_token',String(j.token));return{name:u.name||j.name||name||email.split('@')[0],email:u.email||email,org:u.organization||u.org||''}}
+/* ---- screens ---- */
+function msg(t,k){var m=$('vxa-msg');if(m){m.textContent=t||'';m.className=k||''}}
+function setBusy(b){busy=b;var g=card.querySelector('.go');if(g){g.disabled=b;g.dataset.t=g.dataset.t||g.textContent;g.textContent=b?'Please wait...':g.dataset.t}}
+function field(id,label,type,ac,extra){return '<label for="'+id+'">'+label+'</label><div class="f"><input id="'+id+'" name="'+id+'" type="'+type+'" autocomplete="'+ac+'"'+(extra||'')+'>'+(type==='password'?'<button type="button" class="eye" data-eye="'+id+'">Show</button>':'')+'</div>'}
+function note(){return API?'':'<div id="vxa-note">Practice mode: accounts are saved only in this browser on this device. Connect your own server to make them work across devices.</div>'}
+function agree(){var t=C.terms?'<a href="'+C.terms+'" target="_blank" rel="noopener">Terms</a>':'Terms',p=C.privacy?'<a href="'+C.privacy+'" target="_blank" rel="noopener">Privacy Policy</a>':'Privacy Policy';return '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin-top:14px"><input id="vxa-agree" type="checkbox" style="margin-top:3px"> <span>I agree to the '+t+' and '+p+'.</span></label>'}
+function draw(){
+ var h='<div id="vxa-wrap">'+(C.required&&!cur?'':'<button id="vxa-x" aria-label="Close" type="button">&times;</button>');
+ if(view==='reset'){
+  h+='<h2>Reset password</h2><p class="sub">Enter your email and we will send a reset link.</p><form id="vxa-f" novalidate>'+field('vxa-email','Email','email','email',' inputmode="email"')+'<div id="vxa-msg" role="alert" aria-live="polite"></div><button class="go" type="submit">Send reset link</button><div class="row"><button type="button" class="lnk" data-view="main">Back to log in</button></div></form>';
+ }else{
+  h+='<h2>'+(tab==='login'?'Welcome back':'Create your account')+'</h2><p class="sub">'+esc(C.brand)+(tab==='login'?': log in to continue.':': it only takes a minute.')+'</p>'+
+  '<div id="vxa-tabs" role="tablist"><button type="button" role="tab" data-tab="login" class="'+(tab==='login'?'on':'')+'">Log in</button><button type="button" role="tab" data-tab="signup" class="'+(tab==='signup'?'on':'')+'">Create account</button></div><form id="vxa-f" novalidate>';
+  if(tab==='login'){
+   h+=field('vxa-email','Email','email','username',' inputmode="email"')+field('vxa-pw','Password','password','current-password')+
+   '<div class="row"><label><input id="vxa-rem" type="checkbox" checked> Keep me logged in</label>'+(C.resetUrl?'<button type="button" class="lnk" data-view="reset">Forgot password?</button>':'')+'</div>'+
+   '<div id="vxa-msg" role="alert" aria-live="polite"></div><button class="go" type="submit">Log in</button><div class="row" style="justify-content:center">New here? <button type="button" class="lnk" data-tab="signup">Create an account</button></div>';
+  }else{
+   h+=field('vxa-name','Full name','text','name',' maxlength="60"')+field('vxa-email','Email','email','email',' inputmode="email"')+field('vxa-org','Organization (optional)','text','organization',' maxlength="80"')+field('vxa-pw','Password','password','new-password')+
+   '<div id="vxa-str"><i></i><i></i><i></i><i></i></div><div id="vxa-strt">At least 8 characters with a letter and a number.</div>'+field('vxa-pw2','Confirm password','password','new-password')+agree()+
+   '<div id="vxa-msg" role="alert" aria-live="polite"></div><button class="go" type="submit">Create account</button><div class="row" style="justify-content:center">Already registered? <button type="button" class="lnk" data-tab="login">Log in</button></div>';
+  }
+  h+='</form>';
+ }
+ h+=note()+'</div>';card.innerHTML=h;
+ var f0=card.querySelector('input');if(f0)setTimeout(function(){try{f0.focus()}catch(e){}},30)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
+function open(t){if(cur)return;tab=t==='signup'?'signup':'login';view='main';draw();ov.classList.add('open');document.documentElement.style.overflow='hidden'}
+function close(){if(C.required&&!cur)return;ov.classList.remove('open');document.documentElement.style.overflow='';if(/^#(login|signup|create-account)$/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
+function done(){ov.classList.remove('open');document.documentElement.style.overflow='';if(C.redirect)location.href=C.redirect}
+/* ---- actions ---- */
+function submit(e){e.preventDefault();if(busy)return;var q=function(i){var x=$(i);return x?x.value:''};msg('');
+ if(view==='reset'){var em=norm(q('vxa-email'));if(!okEmail(em)){msg('Enter a valid email address.','er');return}setBusy(true);post(C.resetUrl,{email:em}).then(function(){msg('If that email has an account, a reset link is on its way.','ok')},function(x){msg(x.message,'er')}).then(function(){setBusy(false)});return}
+ if(tab==='login')login(norm(q('vxa-email')),q('vxa-pw'),$('vxa-rem')&&$('vxa-rem').checked);else signup(q('vxa-name').trim(),norm(q('vxa-email')),q('vxa-org').trim(),q('vxa-pw'),q('vxa-pw2'),$('vxa-agree')&&$('vxa-agree').checked)}
+function login(email,pw,rem){
+ if(!okEmail(email)){msg('Enter a valid email address.','er');return}if(!pw){msg('Enter your password.','er');return}
+ setBusy(true);
+ if(API){post(C.loginUrl,{email:email,password:pw,remember:!!rem}).then(function(j){setSession(fromServer(j,email),rem);done()},function(x){msg(x.message,'er')}).then(function(){setBusy(false)});return}
+ if(!window.crypto||!crypto.subtle){msg('This browser cannot store accounts securely. Use a current browser over HTTPS.','er');setBusy(false);return}
+ var l=locked(email);if(l){msg('Too many attempts. Try again in '+l+' seconds.','er');setBusy(false);return}
+ var u=users()[email],salt=u?unb64(u.salt):crypto.getRandomValues(new Uint8Array(16));
+ hash(pw,salt).then(function(h){if(!u||!eq(h,u.hash)){fail(email);msg('Email or password is incorrect.','er');return}ls('localStorage',fk(email),null);setSession({name:u.name,email:email,org:u.org},rem);done()}).catch(function(){msg('Something went wrong. Please try again.','er')}).then(function(){setBusy(false)})}
+function signup(name,email,org,pw,pw2,agreed){
+ if(name.length<2){msg('Enter your full name.','er');return}
+ if(!okEmail(email)){msg('Enter a valid email address.','er');return}
+ var pr=pwProblem(pw);if(pr){msg(pr,'er');return}
+ if(pw!==pw2){msg('The two passwords do not match.','er');return}
+ if(!agreed){msg('Please accept the Terms and Privacy Policy to continue.','er');return}
+ setBusy(true);
+ if(API){post(C.signupUrl,{name:name,email:email,organization:org,password:pw}).then(function(j){setSession(fromServer(j,email,name),true);done()},function(x){msg(x.message,'er')}).then(function(){setBusy(false)});return}
+ if(!window.crypto||!crypto.subtle){msg('This browser cannot store accounts securely. Use a current browser over HTTPS.','er');setBusy(false);return}
+ var all=users();if(all[email]){msg('An account with this email already exists on this device. Log in instead.','er');setBusy(false);return}
+ var salt=crypto.getRandomValues(new Uint8Array(16));
+ hash(pw,salt).then(function(h){all[email]={name:name,org:org,salt:b64(salt),hash:h,created:Date.now()};ls('localStorage',KU,JSON.stringify(all));setSession({name:name,email:email,org:org},true);done()}).catch(function(){msg('Something went wrong. Please try again.','er')}).then(function(){setBusy(false)})}
+function logout(){var go=function(){clearSession();if(C.required)open('login')};if(API&&C.logoutUrl){post(C.logoutUrl,{}).then(go,go)}else go()}
+function delAccount(){if(!cur||API)return;if(!confirm('Delete your account from this device? This cannot be undone.'))return;var a=users();delete a[cur.email];ls('localStorage',KU,JSON.stringify(a));clearSession();if(C.required)open('signup')}
+/* ---- top-right buttons ---- */
+function renderBar(){if(!bar)return;bar.innerHTML='';
+ if(!C.bar)return;
+ if(cur){var chip=document.createElement('div');chip.className='chip';chip.style.position='relative';
+  var b=document.createElement('button');b.type='button';b.setAttribute('aria-haspopup','menu');
+  var av=document.createElement('span');av.className='av';av.textContent=(cur.name||'?').trim().charAt(0).toUpperCase();
+  var nm=document.createElement('span');nm.textContent=cur.name;b.appendChild(av);b.appendChild(document.createTextNode(' '));b.appendChild(nm);
+  var m=document.createElement('div');m.id='vxa-menu';var w=document.createElement('div');w.className='who';w.textContent=cur.email;m.appendChild(w);
+  var lo=document.createElement('button');lo.type='button';lo.textContent='Log out';lo.addEventListener('click',function(){m.classList.remove('open');logout()});m.appendChild(lo);
+  if(!API){var dl=document.createElement('button');dl.type='button';dl.textContent='Delete account on this device';dl.addEventListener('click',function(){m.classList.remove('open');delAccount()});m.appendChild(dl)}
+  b.addEventListener('click',function(e){e.stopPropagation();m.classList.toggle('open')});chip.appendChild(b);chip.appendChild(m);bar.appendChild(chip);
+ }else{
+  var a=document.createElement('button');a.type='button';a.textContent='Log in';a.addEventListener('click',function(){open('login')});
+  var c=document.createElement('button');c.type='button';c.className='p';c.textContent='Create account';c.addEventListener('click',function(){open('signup')});
+  bar.appendChild(a);bar.appendChild(c)}}
+/* ---- build ---- */
+function route(){var h=location.hash,q=/[?&]auth=(login|signup)/.exec(location.search);
+ if(h==='#login'||(q&&q[1]==='login'))open('login');else if(h==='#signup'||h==='#create-account'||(q&&q[1]==='signup'))open('signup')}
+function build(){
+ if($('vxa-ov'))return;
+ if(C.accent)document.head.insertAdjacentHTML('beforeend','<style>#vxa-ov,#vxa-bar{--ac:'+C.accent.replace(/[^#\w(),.% -]/g,'')+'}</style>');
+ ov=document.createElement('div');ov.id='vxa-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Log in or create an account');
+ card=document.createElement('div');card.id='vxa-card';ov.appendChild(card);
+ bar=document.createElement('div');bar.id='vxa-bar';
+ document.body.appendChild(ov);document.body.appendChild(bar);
+ ov.addEventListener('mousedown',function(e){if(e.target===ov)close()});
+ card.addEventListener('submit',submit);
+ card.addEventListener('click',function(e){var t=e.target;
+  if(t.id==='vxa-x'){close();return}
+  var tb=t.closest('[data-tab]');if(tb){tab=tb.dataset.tab;view='main';draw();return}
+  var vw=t.closest('[data-view]');if(vw){view=vw.dataset.view;draw();return}
+  var ey=t.closest('[data-eye]');if(ey){var i=$(ey.dataset.eye);i.type=i.type==='password'?'text':'password';ey.textContent=i.type==='password'?'Show':'Hide';var i2=$('vxa-pw2');if(ey.dataset.eye==='vxa-pw'&&i2){i2.type=i.type}return}});
+ card.addEventListener('input',function(e){if(e.target.id==='vxa-pw'&&tab==='signup'){var s=score(e.target.value),c=['#ef4444','#f59e0b','#eab308','#22c55e'],bs=card.querySelectorAll('#vxa-str i');bs.forEach(function(b,i){b.style.background=i<s?c[Math.max(0,s-1)]:''});$('vxa-strt').textContent=e.target.value?['Too weak','Weak','Fair','Good','Strong'][s]:'At least 8 characters with a letter and a number.'}});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('open'))close()});
+ document.addEventListener('click',function(e){var m=$('vxa-menu');if(m&&!e.target.closest('#vxa-menu'))m.classList.remove('open');var t=e.target.closest&&e.target.closest('[data-vxa]');if(t){e.preventDefault();open(t.getAttribute('data-vxa'))}});
+ window.addEventListener('hashchange',route);
+ loadSession();renderBar();
+ if(API&&C.meUrl&&!cur){fetch(C.meUrl,{credentials:C.credentials,headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&(j.user||j.email)){setSession(fromServer(j,(j.user&&j.user.email)||j.email||''),true);ov.classList.remove('open')}else gate()},gate)}else gate();
+ function gate(){if(cur)return;if(C.required)open('login');else if(C.autoOpen)open(C.autoOpen);else route()}
+}
+window.VistaraAuth={open:function(t){if(!cur)open(t)},close:close,logout:logout,user:function(){return cur},onChange:function(f){listeners.push(f)},mode:API?'server':'practice'};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+})();
 </script>
 </body>
 </html>
