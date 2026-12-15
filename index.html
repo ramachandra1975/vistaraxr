@@ -7712,6 +7712,555 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   $('vxd-ar').addEventListener('click', function () { enter('ar'); });
 })();
 </script>
+	 <!-- Cultural Musings Studio Kit: dimensions + AR/VR + creative output + spoken guide (additive) -->
+<style>
+  #cmk-open{position:fixed;right:14px;bottom:14px;z-index:2147483000;padding:11px 18px;border-radius:999px;border:1px solid rgba(120,200,255,.55);background:#16206b;color:#fff;font:600 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  #cmk-root{position:fixed;inset:0;z-index:2147483001;display:none;flex-direction:column;background:linear-gradient(160deg,#0b1040,#1a1f66);color:#fff;font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  #cmk-root *{box-sizing:border-box}
+  #cmk-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:rgba(5,8,40,.65)}
+  #cmk-brand{font-size:15px;margin-right:auto}
+  #cmk-tabs{display:flex;gap:6px}
+  #cmk-root button{padding:9px 14px;border-radius:10px;border:1px solid rgba(120,200,255,.5);background:#2b3a8f;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}
+  #cmk-root button.on{background:#3b4fd0;border-color:#9fdcff}
+  #cmk-root button:disabled{opacity:.4;cursor:not-allowed}
+  .cmk-pane{display:none;flex:1;min-height:0;position:relative}
+  .cmk-pane.on{display:block}
+  #cmk-guide{overflow:auto;padding:18px}
+  .cmk-card{max-width:760px;margin:0 auto;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:20px}
+  .cmk-card h2{margin:0 0 10px;font-size:20px}
+  .cmk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  #cmk-live{min-height:48px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.3);color:#ffd27a;margin:0 0 14px}
+  #cmk-intro p{margin:0 0 10px;opacity:.92}
+  #cmk-dc{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  .cmk-bar{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(5,8,40,.94) 35%);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  #cmk-dn{font:700 28px/1 system-ui,sans-serif;min-width:64px}
+  #cmk-dr{flex:1 1 160px;min-width:140px}
+  #cmk-dcap{flex:1 1 100%;font-size:12.5px;opacity:.85}
+  .cmk-msg{flex:1 1 100%;font-size:12px;color:#ffd27a}
+  #cmk-grid{display:grid;grid-template-columns:350px 1fr;height:100%}
+  #cmk-ctl{overflow:auto;padding:14px;background:rgba(5,8,40,.45);border-right:1px solid rgba(255,255,255,.12)}
+  #cmk-ctl label{display:block;margin:10px 0 4px;font-size:12px;opacity:.8}
+  #cmk-ctl input[type=text],#cmk-ctl select,#cmk-ctl textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font:14px system-ui,sans-serif}
+  #cmk-ctl textarea{min-height:130px;resize:vertical}
+  #cmk-ctl input[type=range],#cmk-ctl input[type=file]{width:100%}
+  .cmk-cols{display:flex;gap:8px}.cmk-cols>div{flex:1}
+  .cmk-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  #cmk-view{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;min-width:0;min-height:0}
+  #cmk-cv{max-width:100%;max-height:calc(100% - 70px);border-radius:8px;background:repeating-conic-gradient(#2a2f6b 0 25%,#1d2255 0 50%) 0 0/20px 20px}
+  #cmk-stat{font-size:12.5px;opacity:.85;text-align:center;max-width:720px}
+  @media (max-width:820px){#cmk-grid{grid-template-columns:1fr;grid-template-rows:46% 54%}#cmk-ctl{border-right:0;border-bottom:1px solid rgba(255,255,255,.12)}}
+</style>
+
+<script>
+(function () {
+  'use strict';
+  if (window.__cmkLoaded) return; window.__cmkLoaded = 1;
+
+  var IS_VXR = /vistaraxr/i.test(location.hostname);
+  var NAME = IS_VXR ? 'VistaraXR Studio Kit' : 'Creative Studio Kit';
+  var FONT = 'system-ui,"Segoe UI",Roboto,Arial,sans-serif';
+  var LABELS = window.CM_KIT_LABELS || ['Line (x)', 'Plane (x, y)', 'Space (x, y, z)', 'Time (t)', 'Channel or color layer',
+    'Position or tile', 'View angle', 'Lighting or phase', 'Variation or condition', 'Version or subject',
+    'Medium or modality', 'Scale or detail level'];
+  var MODES = {
+    logo:     { n: 'Logo introduction (animated, 6 seconds)', w: 1280, h: 720, dur: 6 },
+    title:    { n: 'Title card (1920 x 1080)', w: 1920, h: 1080 },
+    lower:    { n: 'Subtitle / lower-third bar (transparent PNG)', w: 1920, h: 1080, tr: 1 },
+    banner:   { n: 'Banner (1500 x 500)', w: 1500, h: 500 },
+    flyer:    { n: 'Flyer (A4 portrait)', w: 1240, h: 1754 },
+    brochure: { n: 'Brochure (3 panels, A4 landscape)', w: 1754, h: 1240 },
+    caric:    { n: 'Caricature / portrait poster (1080 x 1080)', w: 1080, h: 1080 },
+    short:    { n: 'Short video (vertical, 5 to 6 minutes)', w: 720, h: 1280 }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var v = function (k) { return $('cmk-' + k).value; };
+
+  /* ---------- spoken guide text (plain, neutral international English) ---------- */
+  function INTRO() {
+    var site = IS_VXR
+      ? 'Welcome to VistaraXR. This kit lets you explore dimensions from one to twelve, and view them in virtual reality or augmented reality. You can also use it to create titles, banners and short videos.'
+      : 'Welcome to Creative Studio. This kit helps you make images, caricatures, logo introductions, titles, subtitles, banners, flyers, brochures and short videos. Every design can carry an animated multidimensional shape as its visual signature.';
+    return [site,
+      'This guide explains how to use the kit, and what you need before you begin.',
+      'First, the Dimensions tab. Move the slider from one to twelve. Levels one to three are drawn exactly, as a line, a square and a cube. From level four upward, the shape is a hypercube that rotates through every dimension and is projected into three-dimensional space, in the same way that the shadow of a cube on a wall is a flat drawing of a solid object. The geometry is real, but each level is a projection. Each edge is colored by the dimension it runs along.',
+      'Next, the Create tab. Choose a format, type a title and a subtitle, and paste your text. You can make a logo introduction, a title card, a transparent subtitle bar, a banner, a flyer, a brochure, a caricature poster, or a short video. Then download the result as an image, or record it as a video.',
+      'For a short video, paste a script of about seven hundred to one thousand words. The kit divides it into timed captions, so that the video runs between five and six minutes. You can also download the captions as subtitle files, and add your own voice-over recording. Recording runs in real time, so a six minute video takes six minutes. Keep this tab open and visible while it records.',
+      'The caricature format is a stylized photo effect. It enlarges the center of the face and reduces the colors. It is not drawn by artificial intelligence.',
+      'Now the requirements. Level twelve is the highest level, because each level doubles the number of vertices. At twelve dimensions there are 4,096 vertices and 24,576 edges. Higher levels are possible, but they become heavy for headsets and phones.',
+      'Augmented reality needs a secure https connection and a supported device, such as Chrome on Android with ARCore, or the browser on a Quest headset. Safari on iPhone does not support web augmented reality, so the button is disabled there.',
+      'Virtual reality needs a headset browser, or a desktop browser with a headset connected. To test without hardware, use the Immersive Web Emulator extension for Chrome.',
+      'If this page already loads three.js, the kit will reuse it. Video recording needs a recent desktop version of Chrome, Edge or Firefox. This voice is an English voice installed on your device.',
+      'That is everything you need. Press Close, and enjoy creating.'];
+  }
+
+  /* ---------- hypercube math (shared by 2D preview, exports and XR) ---------- */
+  var HC = {};
+  function hcBuild(n) {
+    if (HC[n]) return HC[n];
+    var D = Math.max(n, 3), V = 1 << n, E = n * (V >> 1), base = new Float32Array(V * D), k = 1 / Math.sqrt(n), i, b, e = 0;
+    for (i = 0; i < V; i++) for (b = 0; b < n; b++) base[i * D + b] = ((i >> b) & 1 ? 1 : -1) * k;
+    var ea = new Uint32Array(E * 2), eb = new Uint8Array(E);
+    for (i = 0; i < V; i++) for (b = 0; b < n; b++) if (!((i >> b) & 1)) { ea[2 * e] = i; ea[2 * e + 1] = i | (1 << b); eb[e] = b; e++; }
+    return (HC[n] = { n: n, D: D, V: V, E: E, base: base, cur: new Float32Array(base), out: new Float32Array(V * 3), ea: ea, eb: eb });
+  }
+  function hcStep(H, t) {
+    var n = H.n, D = H.D, V = H.V, cur = H.cur, i, o, p, d, k;
+    cur.set(H.base);
+    if (n > 3) {
+      for (p = 0; p < D; p++) {
+        var a = t * (0.22 + 0.09 * p), cs = Math.cos(a), sn = Math.sin(a), i1 = p, i2 = (p + 1) % D;
+        for (i = 0; i < V; i++) { o = i * D; var x = cur[o + i1], y = cur[o + i2]; cur[o + i1] = x * cs - y * sn; cur[o + i2] = x * sn + y * cs; }
+      }
+      for (d = D; d > 3; d--) for (i = 0; i < V; i++) {
+        o = i * D; var s = 1 / (1 - 0.4 * Math.tanh(cur[o + d - 1] * 1.5));
+        for (k = 0; k < d - 1; k++) cur[o + k] *= s;
+      }
+    }
+    var mr = 1e-6, r;
+    for (i = 0; i < V; i++) { o = i * D; r = cur[o] * cur[o] + cur[o + 1] * cur[o + 1] + cur[o + 2] * cur[o + 2]; if (r > mr) mr = r; }
+    var sc = 1 / Math.sqrt(mr), out = H.out;
+    for (i = 0; i < V; i++) for (k = 0; k < 3; k++) out[i * 3 + k] = cur[i * D + k] * sc;
+    return out;
+  }
+  function drawHC(c, cx, cy, R, n, t, rx, ry, al) {
+    if (!n) return;
+    var H = hcBuild(n), P = hcStep(H, t), V = H.V, E = H.E, ea = H.ea, eb = H.eb, i, b, e;
+    var sx = Math.sin(rx), cxr = Math.cos(rx), sy = Math.sin(ry), cyr = Math.cos(ry);
+    var X = new Float32Array(V), Y = new Float32Array(V);
+    for (i = 0; i < V; i++) {
+      var x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      var x1 = x * cyr + z * sy, z1 = -x * sy + z * cyr, y1 = y * cxr - z1 * sx, z2 = y * sx + z1 * cxr, s = 3 / (3 - z2);
+      X[i] = cx + x1 * s * R * 0.62; Y[i] = cy - y1 * s * R * 0.62;
+    }
+    c.save(); c.globalAlpha = al == null ? 1 : al; c.lineCap = 'round'; c.lineWidth = Math.max(0.6, R / (n > 8 ? 160 : 70));
+    for (b = 0; b < n; b++) {
+      c.strokeStyle = 'hsl(' + Math.round(b / n * 300) + ',90%,62%)'; c.beginPath();
+      for (e = 0; e < E; e++) if (eb[e] === b) { c.moveTo(X[ea[2 * e]], Y[ea[2 * e]]); c.lineTo(X[ea[2 * e + 1]], Y[ea[2 * e + 1]]); }
+      c.stroke();
+    }
+    if (n <= 8) { c.fillStyle = '#fff'; var pr = Math.max(1.5, R / 60); for (i = 0; i < V; i++) { c.beginPath(); c.arc(X[i], Y[i], pr, 0, 6.2832); c.fill(); } }
+    c.restore();
+  }
+
+  /* ---------- text helpers ---------- */
+  function wrap(c, t, mw) {
+    var w = String(t || '').split(/\s+/).filter(Boolean), l = [], cur = '', i, tt;
+    for (i = 0; i < w.length; i++) { tt = cur ? cur + ' ' + w[i] : w[i]; if (c.measureText(tt).width > mw && cur) { l.push(cur); cur = w[i]; } else cur = tt; }
+    if (cur) l.push(cur); return l;
+  }
+  function para(c, t, x, y, mw, sz, wt, col, al, lh, maxL) {
+    c.font = wt + ' ' + sz + 'px ' + FONT; c.fillStyle = col; c.textAlign = al || 'left'; c.textBaseline = 'top';
+    var L = wrap(c, t, mw), i; lh = lh || 1.25; maxL = Math.max(1, maxL || 99);
+    if (L.length > maxL) { L = L.slice(0, maxL); L[maxL - 1] = L[maxL - 1].replace(/\s*\S*$/, '') + '…'; }
+    for (i = 0; i < L.length; i++) c.fillText(L[i], x, y + i * sz * lh);
+    return y + L.length * sz * lh;
+  }
+  function fitSize(c, t, mw, sz, wt, maxL) {
+    while (sz > 18) { c.font = wt + ' ' + sz + 'px ' + FONT; if (wrap(c, t, mw).length <= maxL) break; sz -= 4; }
+    return sz;
+  }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+  /* ---------- state ---------- */
+  var root, tab = 'guide', isOpen = false, raf = 0, seen = false;
+  var dimN = 4, dimPlay = true, dimT = 0, dimLast = 0, drx = 0.35, dry = 0, drag = null;
+  var photoImg = null, logoImg = null, carC = null, BC = null, dirty = true;
+  var tl = null, tlStart = 0, playDur = 0, rec = null, recAudio = null, recCtx = null;
+  var sayTok = 0, cvs, ctx, X = {}, threeLoading = false;
+  try { seen = localStorage.getItem('cmk_seen') === '1'; } catch (e) {}
+
+  /* ---------- caricature filter ---------- */
+  function caricature(img, amt, lv) {
+    var W = 900, c = document.createElement('canvas'); c.width = c.height = W;
+    var x = c.getContext('2d'), s = Math.max(W / img.width, W / img.height), dw = img.width * s, dh = img.height * s;
+    x.drawImage(img, (W - dw) / 2, (W - dh) / 2, dw, dh);
+    var sd = x.getImageData(0, 0, W, W), o = x.createImageData(W, W), a = sd.data, d = o.data, cx = W / 2, cy = W * 0.42, R = W * 0.55;
+    var px, py, k, r, dx, dy, sx, sy, q, j, u, val, st;
+    for (py = 0; py < W; py++) for (px = 0; px < W; px++) {
+      dx = px - cx; dy = py - cy; r = Math.sqrt(dx * dx + dy * dy) / R; k = r < 1 ? 1 - amt * (1 - r) * (1 - r) : 1;
+      sx = Math.min(W - 1, Math.max(0, Math.round(cx + dx * k))); sy = Math.min(W - 1, Math.max(0, Math.round(cy + dy * k)));
+      q = (sy * W + sx) * 4; j = (py * W + px) * 4;
+      for (u = 0; u < 3; u++) {
+        val = (a[q + u] - 128) * 1.15 + 128; val = val < 0 ? 0 : val > 255 ? 255 : val;
+        if (lv < 16) { st = 255 / (lv - 1); val = Math.round(val / st) * st; }
+        d[j + u] = val;
+      }
+      d[j + 3] = 255;
+    }
+    x.putImageData(o, 0, 0); return c;
+  }
+  function buildCar() {
+    if (!photoImg) { carC = null; return; }
+    $('cmk-stat').textContent = 'Processing the photo…';
+    setTimeout(function () { carC = caricature(photoImg, +v('amt'), +v('post')); refreshStat(); }, 30);
+  }
+
+  /* ---------- short video: timed cues ---------- */
+  function build() {
+    if (BC && !dirty) return BC; dirty = false;
+    var body = v('body').replace(/\s+/g, ' ').trim(), sents = body.match(/[^.!?।]+[.!?।]*/g) || [], parts = [], words = 0;
+    sents.forEach(function (s) {
+      var w = s.trim().split(' ').filter(Boolean); if (!w.length) return;
+      var k = Math.ceil(w.length / 11), sz = Math.ceil(w.length / k), j;
+      for (j = 0; j < w.length; j += sz) parts.push(w.slice(j, j + sz).join(' '));
+      words += w.length;
+    });
+    var tg = +v('tgt'), TS = 5, TE = 5, sw = 0;
+    parts.forEach(function (p) { sw += p.split(' ').length + 2; });
+    var content = parts.length ? (tg ? Math.max(10, tg - TS - TE) : words / (145 / 60) + parts.length * 0.3) : 0;
+    var cues = [{ s: 0, e: TS, type: 'title', text: v('title') || 'Your title here', sub: v('sub') }], t = TS;
+    parts.forEach(function (p) { var d = content * (p.split(' ').length + 2) / sw; cues.push({ s: t, e: t + d, type: 'body', text: p }); t += d; });
+    cues.push({ s: t, e: t + TE, type: 'end', text: v('sub') || v('title') || '', sub: location.hostname });
+    return (BC = { cues: cues, total: t + TE, words: words, pace: content ? words / (content / 60) : 0, TS: TS });
+  }
+  function tcode(sec, sep) {
+    var ms = Math.round(sec * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000), x = ms % 1000;
+    var p = function (n, l) { n = '' + n; while (n.length < l) n = '0' + n; return n; };
+    return p(h, 2) + ':' + p(m, 2) + ':' + p(s, 2) + sep + p(x, 3);
+  }
+  function subs(fmt) {
+    var D = build(), o = fmt === 'vtt' ? 'WEBVTT\n\n' : '', k = 0;
+    D.cues.forEach(function (q) {
+      if (q.type !== 'body') return; k++;
+      o += (fmt === 'vtt' ? '' : k + '\n') + tcode(q.s, fmt === 'vtt' ? '.' : ',') + ' --> ' + tcode(q.e, fmt === 'vtt' ? '.' : ',') + '\n' + q.text + '\n\n';
+    });
+    return o;
+  }
+  function statText() {
+    var m = mode(), cf = MODES[m];
+    if (m !== 'short') return cf.w + ' x ' + cf.h + ' px. Text longer than the layout allows is trimmed with an ellipsis.';
+    var D = build(), tot = Math.round(D.total), mm = Math.floor(tot / 60), ss = tot % 60;
+    var msg = D.words + ' words · ' + D.cues.length + ' cues · ' + mm + ':' + (ss < 10 ? '0' : '') + ss + ' · pace ' + Math.round(D.pace) + ' words per minute. ';
+    if (D.total < 300) msg += 'Shorter than 5 minutes: add about ' + Math.ceil((300 - D.total) * 145 / 60) + ' more words, or choose a fixed length.';
+    else if (D.total > 360) msg += 'Longer than 6 minutes: remove about ' + Math.ceil((D.total - 360) * 145 / 60) + ' words, or choose a fixed length.';
+    else msg += 'Within the 5 to 6 minute range.';
+    if (+v('tgt') && D.pace && (D.pace < 100 || D.pace > 190)) msg += ' The pace is outside the comfortable range of 100 to 190 words per minute.';
+    return msg;
+  }
+  function refreshStat() { $('cmk-stat').textContent = statText(); }
+  function mode() { return $('cmk-mode').value; }
+
+  /* ---------- the painter used for preview, export, recording and XR ---------- */
+  function paint(c, m, w, h, t0, amb) {
+    var cf = MODES[m], A = v('c1'), B1 = v('c2'), B2 = v('c3'), T = v('title') || 'Your title here', SU = v('sub'), BO = v('body').trim(), L = +v('lvl');
+    var p = t0 == null ? 1 : Math.max(0, Math.min(1, t0 / 3)), e = 1 - Math.pow(1 - p, 3), ry = amb * 0.25, rx = 0.4, sz, y;
+    c.clearRect(0, 0, w, h);
+    if (!cf.tr) { var g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, B1); g.addColorStop(1, B2); c.fillStyle = g; c.fillRect(0, 0, w, h); }
+
+    if (m === 'logo') {
+      drawHC(c, w / 2, h * 0.4, h * 0.27 * (0.5 + 0.5 * e), L, amb, rx, ry, e);
+      c.save(); c.globalAlpha = Math.max(0, Math.min(1, (p - 0.35) / 0.5));
+      sz = fitSize(c, T, w * 0.8, 96, '700', 2); y = para(c, T, w / 2, h * 0.7, w * 0.8, sz, '700', '#fff', 'center', 1.1, 2);
+      para(c, SU, w / 2, y + 12, w * 0.8, Math.round(sz * 0.38), '400', A, 'center', 1.3, 2); c.restore();
+    } else if (m === 'title') {
+      drawHC(c, w * 0.76, h * 0.5, h * 0.34, L, amb, rx, ry, 1);
+      sz = fitSize(c, T, w * 0.5, 130, '700', 3); y = para(c, T, w * 0.07, h * 0.2, w * 0.5, sz, '700', '#fff', 'left', 1.1, 3);
+      c.fillStyle = A; c.fillRect(w * 0.07, y + 16, 120, 8);
+      y = para(c, SU, w * 0.07, y + 48, w * 0.5, 52, '600', A, 'left', 1.25, 2);
+      para(c, BO, w * 0.07, y + 28, w * 0.5, 34, '400', 'rgba(255,255,255,.85)', 'left', 1.4, 4);
+    } else if (m === 'lower') {
+      var bw = w * 0.62, bh = 210, bx = w * 0.04 - (1 - e) * w * 0.7, by = h * 0.72;
+      c.fillStyle = 'rgba(10,15,60,.86)'; rr(c, bx, by, bw, bh, 22); c.fill(); c.fillStyle = A; c.fillRect(bx, by + 20, 10, bh - 40);
+      drawHC(c, bx + 130, by + bh / 2, 70, L, amb, rx, ry, 1);
+      sz = fitSize(c, T, bw - 300, 64, '700', 1); y = para(c, T, bx + 240, by + 38, bw - 270, sz, '700', '#fff', 'left', 1.15, 1);
+      para(c, SU, bx + 240, y + 10, bw - 270, 34, '400', A, 'left', 1.25, 2);
+    } else if (m === 'banner') {
+      drawHC(c, w * 0.87, h * 0.5, h * 0.42, L, amb, rx, ry, 1);
+      sz = fitSize(c, T, w * 0.68, 92, '700', 2); y = para(c, T, w * 0.05, h * 0.14, w * 0.68, sz, '700', '#fff', 'left', 1.08, 2);
+      y = para(c, SU, w * 0.05, y + 10, w * 0.68, 38, '600', A, 'left', 1.2, 1);
+      para(c, BO, w * 0.05, y + 10, w * 0.68, 28, '400', 'rgba(255,255,255,.85)', 'left', 1.3, 2);
+    } else if (m === 'flyer') {
+      drawHC(c, w / 2, h * 0.19, w * 0.21, L, amb, rx, ry, 1);
+      sz = fitSize(c, T, w * 0.82, 120, '700', 3); y = para(c, T, w / 2, h * 0.36, w * 0.82, sz, '700', '#fff', 'center', 1.08, 3);
+      c.fillStyle = A; c.fillRect(w / 2 - 80, y + 22, 160, 8);
+      y = para(c, SU, w / 2, y + 56, w * 0.8, 48, '600', A, 'center', 1.25, 2);
+      var s0 = y + 40; para(c, BO, w * 0.1, s0, w * 0.8, 34, '400', 'rgba(255,255,255,.9)', 'left', 1.45, Math.floor((h - 140 - s0) / 49.3));
+      para(c, location.hostname, w / 2, h - 90, w * 0.8, 30, '600', A, 'center', 1.2, 1);
+    } else if (m === 'brochure') {
+      var cw = w / 3, wd = BO.split(/\s+/).filter(Boolean), half = Math.ceil(wd.length / 2), ml = Math.floor(h * 0.8 / 45);
+      c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(cw, h * 0.06, 2, h * 0.88); c.fillRect(cw * 2, h * 0.06, 2, h * 0.88);
+      drawHC(c, cw / 2, h * 0.3, cw * 0.28, L, amb, rx, ry, 1);
+      sz = fitSize(c, T, cw * 0.8, 84, '700', 4); y = para(c, T, cw / 2, h * 0.52, cw * 0.8, sz, '700', '#fff', 'center', 1.1, 4);
+      para(c, SU, cw / 2, y + 20, cw * 0.8, 34, '600', A, 'center', 1.25, 3);
+      para(c, wd.slice(0, half).join(' '), cw + cw * 0.1, h * 0.08, cw * 0.8, 30, '400', 'rgba(255,255,255,.9)', 'left', 1.5, ml);
+      para(c, wd.slice(half).join(' '), cw * 2 + cw * 0.1, h * 0.08, cw * 0.8, 30, '400', 'rgba(255,255,255,.9)', 'left', 1.5, ml - 3);
+      para(c, location.hostname, cw * 2.5, h - 80, cw * 0.8, 28, '600', A, 'center', 1.2, 1);
+    } else if (m === 'caric') {
+      if (carC) c.drawImage(carC, 0, 0, w, h);
+      else { drawHC(c, w / 2, h * 0.38, h * 0.2, L, amb, rx, ry, 1); para(c, 'Add a photo to create a caricature', w / 2, h * 0.52, w * 0.7, 40, '600', 'rgba(255,255,255,.7)', 'center', 1.2, 2); }
+      var g2 = c.createLinearGradient(0, h * 0.55, 0, h); g2.addColorStop(0, 'rgba(5,8,40,0)'); g2.addColorStop(1, 'rgba(5,8,40,.92)'); c.fillStyle = g2; c.fillRect(0, h * 0.55, w, h * 0.45);
+      drawHC(c, w * 0.86, h * 0.14, h * 0.1, L, amb, rx, ry, 1);
+      sz = fitSize(c, T, w * 0.84, 86, '700', 2); y = para(c, T, w / 2, h * 0.76, w * 0.84, sz, '700', '#fff', 'center', 1.08, 2);
+      para(c, SU, w / 2, y + 8, w * 0.84, 36, '600', A, 'center', 1.2, 2);
+    } else if (m === 'short') {
+      var D = build(), t = t0 == null ? 0 : t0, cu = D.cues[D.cues.length - 1], i;
+      for (i = 0; i < D.cues.length; i++) if (t < D.cues[i].e) { cu = D.cues[i]; break; }
+      drawHC(c, w / 2, h * 0.27, w * 0.36 * (1 + 0.03 * Math.sin(amb * 2)), L, amb, rx, ry, 1);
+      if (cu.type !== 'body') {
+        sz = fitSize(c, cu.text, w * 0.84, 84, '700', 4); y = para(c, cu.text, w / 2, h * 0.55, w * 0.84, sz, '700', '#fff', 'center', 1.1, 4);
+        para(c, cu.sub || '', w / 2, y + 18, w * 0.84, 36, '600', A, 'center', 1.25, 3);
+      } else {
+        c.save(); c.globalAlpha = Math.min(1, (t - cu.s) / 0.25 + 0.2);
+        para(c, cu.text, w / 2, h * 0.55, w * 0.86, 48, '600', '#fff', 'center', 1.3, 6); c.restore();
+      }
+      c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(w * 0.08, h - 90, w * 0.84, 8);
+      c.fillStyle = A; c.fillRect(w * 0.08, h - 90, w * 0.84 * Math.min(1, t / D.total), 8);
+      para(c, location.hostname, w / 2, h - 62, w * 0.8, 22, '600', 'rgba(255,255,255,.6)', 'center', 1.2, 1);
+    }
+    if (logoImg && m !== 'lower') {
+      var ls = Math.min(w, h) * 0.13, ar = logoImg.width / logoImg.height, lw = ar >= 1 ? ls : ls * ar, lh = ar >= 1 ? ls / ar : ls;
+      c.drawImage(logoImg, w * 0.04, h * 0.04, lw, lh);
+    }
+  }
+  function paintMake(force) {
+    if (!cvs) return;
+    var m = mode(), cf = MODES[m];
+    if (cvs.width !== cf.w || cvs.height !== cf.h) { cvs.width = cf.w; cvs.height = cf.h; }
+    if (tl != null) { tl = (performance.now() - tlStart) / 1000; if (tl >= playDur) { stopPlay(); } }
+    paint(ctx, m, cf.w, cf.h, tl, performance.now() / 1000);
+  }
+
+  /* ---------- playback, recording, downloads ---------- */
+  function startPlay() { var m = mode(); playDur = m === 'short' ? build().total : MODES.logo.dur; tl = 0; tlStart = performance.now(); $('cmk-play').textContent = 'Stop'; }
+  function stopPlay() {
+    tl = null; $('cmk-play').textContent = 'Play preview';
+    if (rec && rec.state !== 'inactive') rec.stop(); rec = null;
+    if (recAudio) { try { recAudio.pause(); } catch (e) {} recAudio = null; }
+  }
+  function dl(blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  function record() {
+    if (!window.MediaRecorder || !cvs.captureStream) { $('cmk-stat').textContent = 'Recording is not supported in this browser. Use a recent desktop version of Chrome, Edge or Firefox.'; return; }
+    var m = mode(); if (m !== 'short' && m !== 'logo') return;
+    paintMake(); var stream = cvs.captureStream(30), aud = $('cmk-aud').files[0], el = null;
+    if (aud && m === 'short') {
+      try {
+        recCtx = new (window.AudioContext || window.webkitAudioContext)(); el = new Audio(URL.createObjectURL(aud));
+        var src = recCtx.createMediaElementSource(el), dst = recCtx.createMediaStreamDestination(); src.connect(dst); src.connect(recCtx.destination);
+        dst.stream.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+      } catch (e) { el = null; }
+    }
+    var mt = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].filter(function (x) { return MediaRecorder.isTypeSupported(x); })[0];
+    var chunks = [], r = new MediaRecorder(stream, mt ? { mimeType: mt, videoBitsPerSecond: 4000000 } : undefined);
+    r.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    r.onstop = function () { dl(new Blob(chunks, { type: 'video/webm' }), 'cm-' + m + '.webm'); $('cmk-stat').textContent = 'Video saved to your downloads.'; if (recCtx) { try { recCtx.close(); } catch (e) {} recCtx = null; } };
+    startPlay(); r.start(1000); rec = r;
+    if (el) { recAudio = el; setTimeout(function () { if (recAudio === el) el.play(); }, build().TS * 1000); }
+    $('cmk-stat').textContent = 'Recording in real time. Keep this tab open and visible until it finishes.';
+  }
+
+  /* ---------- spoken introduction ---------- */
+  function pickVoice() {
+    var vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(function (x) { return /^en[-_](US|GB)$/i.test(x.lang); });
+    if (!vs.length) return null;
+    var good = /natural|online|google|aria|jenny|guy|libby|ryan|samantha|daniel|serena/i;
+    vs.sort(function (a, b) { return (good.test(b.name) ? 1 : 0) - (good.test(a.name) ? 1 : 0) || (/^en[-_]US/i.test(b.lang) ? 1 : 0) - (/^en[-_]US/i.test(a.lang) ? 1 : 0); });
+    return vs[0];
+  }
+  function showVoice() {
+    if (!window.speechSynthesis) { $('cmk-voice').textContent = 'Voice narration is not supported in this browser. Read the guide below.'; return; }
+    var vo = pickVoice(); $('cmk-voice').textContent = vo ? 'Voice: ' + vo.name + ' (' + vo.lang + ')' : 'No US or UK English voice found. The device default will be used.';
+  }
+  function sentences() {
+    var out = []; INTRO().forEach(function (p) { (p.match(/.+?[.!?](?=\s|$)/g) || [p]).forEach(function (s) { out.push(s.trim()); }); }); return out;
+  }
+  function stopSay() { sayTok++; if (window.speechSynthesis) speechSynthesis.cancel(); $('cmk-live').textContent = ''; }
+  function say() {
+    if (!window.speechSynthesis) return showVoice();
+    stopSay(); var tok = sayTok, S = sentences(), vo = pickVoice(), i = 0; showVoice();
+    (function next() {
+      if (tok !== sayTok) return;
+      if (i >= S.length) { $('cmk-live').textContent = ''; try { localStorage.setItem('cmk_seen', '1'); } catch (e) {} seen = true; return; }
+      var j = i, u = new SpeechSynthesisUtterance(S[j]);
+      if (vo) { u.voice = vo; u.lang = vo.lang; } else u.lang = 'en-US';
+      u.rate = 0.95; u.pitch = 1;
+      u.onstart = function () { if (tok === sayTok) $('cmk-live').textContent = S[j]; };
+      u.onend = function () { i = j + 1; next(); }; u.onerror = function () { i = j + 1; next(); };
+      speechSynthesis.speak(u);
+    })();
+  }
+
+  /* ---------- Dimensions pane ---------- */
+  function setDim(n) {
+    dimN = Math.max(1, Math.min(12, n | 0)); $('cmk-dr').value = dimN; $('cmk-dn').textContent = dimN + 'D';
+    var H = hcBuild(dimN);
+    $('cmk-dcap').textContent = dimN + 'D · ' + H.V + ' vertices · ' + H.E + ' edges · ' + LABELS[dimN - 1] + (dimN > 3 ? ' · projected to 3D (edge color = the dimension it runs along)' : ' · exact');
+  }
+  function drawDim(now) {
+    var cv = $('cmk-dc'), dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    var c = cv.getContext('2d'), dt = dimLast ? Math.min((now - dimLast) / 1000, 0.1) : 0; dimLast = now;
+    if (dimPlay) { dimT += dt; if (!drag) dry += dt * 0.15; }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    drawHC(c, w / 2, h * 0.44, Math.min(w, h) * 0.36, dimN, dimT, drx, dry, 1);
+  }
+
+  /* ---------- XR (VR and AR) ---------- */
+  function xmsg(m) { var a = document.querySelectorAll('.cmk-msg'), i; for (i = 0; i < a.length; i++) a[i].textContent = m || ''; }
+  function loadThree(cb) {
+    if (window.THREE) { if (cb) cb(); return; }
+    if (threeLoading) return; threeLoading = true;
+    var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.onload = function () { if (cb) cb(); }; s.onerror = function () { threeLoading = false; xmsg('Could not load the 3D library.'); };
+    document.head.appendChild(s);
+  }
+  function initXR() {
+    if (X.r) return; var T = THREE;
+    X.r = new T.WebGLRenderer({ antialias: true, alpha: true }); X.r.xr.enabled = true; X.r.xr.setReferenceSpaceType('local');
+    X.sc = new T.Scene(); X.cam = new T.PerspectiveCamera(60, 1, 0.01, 100); X.g = new T.Group(); X.sc.add(X.g);
+    var host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    host.appendChild(X.r.domElement); document.body.appendChild(host); X.r.setSize(2, 2);
+    [0, 1].forEach(function (i) { var k = X.r.xr.getController(i); k.addEventListener('select', function () { setDim(dimN % 12 + 1); }); X.sc.add(k); });
+    X.r.xr.addEventListener('sessionstart', function () {
+      X.on = true; X.sc.background = X.mode === 'ar' ? null : new T.Color(0x0b1040);
+      if (X.plane) { X.sc.remove(X.plane); X.plane = null; }
+      if (X.design && cvs) {
+        var asp = cvs.width / cvs.height, ph = Math.min(0.8, 1.1 / asp), pw = ph * asp;
+        X.tex = new T.CanvasTexture(cvs); X.tex.generateMipmaps = false; X.tex.minFilter = T.LinearFilter;
+        X.plane = new T.Mesh(new T.PlaneGeometry(pw, ph), new T.MeshBasicMaterial({ map: X.tex, transparent: true, side: T.DoubleSide }));
+        X.plane.position.set(0, -0.15, -1.4); X.sc.add(X.plane);
+        X.g.position.set(0, 0.62, -1.4); X.g.scale.setScalar(0.28);
+      } else { X.g.position.set(0, 0, -1.3); X.g.scale.setScalar(0.45); }
+    });
+    X.r.xr.addEventListener('sessionend', function () { X.on = false; });
+    X.r.setAnimationLoop(xrFrame);
+  }
+  function xrBuild() {
+    var T = THREE, H = hcBuild(dimN), e;
+    if (X.lines) { X.g.remove(X.lines); X.g.remove(X.pts); X.lines.geometry.dispose(); X.pts.geometry.dispose(); }
+    var col = new Float32Array(H.E * 6), c = new T.Color();
+    for (e = 0; e < H.E; e++) { c.setHSL(H.eb[e] / H.n * 0.85, 0.9, 0.6); col.set([c.r, c.g, c.b, c.r, c.g, c.b], e * 6); }
+    var lg = new T.BufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(new Float32Array(H.E * 6), 3)); lg.setAttribute('color', new T.BufferAttribute(col, 3));
+    var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(new Float32Array(H.V * 3), 3));
+    X.lines = new T.LineSegments(lg, new T.LineBasicMaterial({ vertexColors: true })); X.pts = new T.Points(pg, new T.PointsMaterial({ color: 0xffffff, size: dimN > 9 ? 0.015 : 0.04 }));
+    X.lines.frustumCulled = false; X.pts.frustumCulled = false; X.g.add(X.lines); X.g.add(X.pts); X.n = dimN;
+  }
+  function xrFrame(now) {
+    if (!X.on) return; if (X.n !== dimN) xrBuild();
+    var H = hcBuild(dimN), P = hcStep(H, now / 1000), lp = X.lines.geometry.attributes.position.array, pp = X.pts.geometry.attributes.position.array, e, k, i;
+    for (i = 0; i < H.V * 3; i++) pp[i] = P[i];
+    for (e = 0; e < H.E; e++) { var A = H.ea[2 * e] * 3, B = H.ea[2 * e + 1] * 3; for (k = 0; k < 3; k++) { lp[6 * e + k] = P[A + k]; lp[6 * e + 3 + k] = P[B + k]; } }
+    X.pts.geometry.attributes.position.needsUpdate = true; X.lines.geometry.attributes.position.needsUpdate = true;
+    X.g.rotation.y += 0.004;
+    if (X.plane) { paintMake(true); X.tex.needsUpdate = true; }
+    X.r.render(X.sc, X.cam);
+  }
+  function xrStart(m, design) {
+    if (!navigator.xr) return xmsg('WebXR is not available in this browser.');
+    if (!window.THREE) { loadThree(); return xmsg('Loading the 3D library. Press the button again in a moment.'); }
+    initXR(); X.mode = m; X.design = !!design;
+    navigator.xr.requestSession(m === 'ar' ? 'immersive-ar' : 'immersive-vr', { optionalFeatures: ['local-floor'] })
+      .then(function (s) { X.r.xr.setSession(s); xmsg(''); })
+      .catch(function (err) { xmsg('Could not start ' + m.toUpperCase() + ': ' + err.message); });
+  }
+  function checkXR() {
+    var bs = document.querySelectorAll('[data-xr]'), i;
+    for (i = 0; i < bs.length; i++) (function (b) {
+      var m = b.getAttribute('data-xr');
+      if (!navigator.xr || !navigator.xr.isSessionSupported) { b.disabled = true; b.title = 'WebXR is not available here'; return; }
+      navigator.xr.isSessionSupported('immersive-' + m).then(function (ok) { if (!ok) { b.disabled = true; b.title = m.toUpperCase() + ' is not supported on this device or browser'; } }).catch(function () { b.disabled = true; });
+    })(bs[i]);
+  }
+
+  /* ---------- UI ---------- */
+  function go(t) {
+    tab = t; ['guide', 'dim', 'make'].forEach(function (k) {
+      $('cmk-' + k).classList.toggle('on', k === t);
+      document.querySelector('#cmk-tabs [data-tab="' + k + '"]').classList.toggle('on', k === t);
+    });
+    if (t !== 'guide') stopSay(); if (t === 'make') { onMode(); }
+  }
+  function onMode() {
+    var m = mode(); stopPlay(); dirty = true;
+    $('cmk-carc').style.display = m === 'caric' ? 'block' : 'none';
+    $('cmk-shortc').style.display = m === 'short' ? 'block' : 'none';
+    $('cmk-play').style.display = (m === 'short' || m === 'logo') ? '' : 'none';
+    $('cmk-rec').style.display = (m === 'short' || m === 'logo') ? '' : 'none';
+    $('cmk-srt').style.display = $('cmk-vtt').style.display = m === 'short' ? '' : 'none';
+    refreshStat();
+  }
+  function loadImg(file, cb) { if (!file) return cb(null); var im = new Image(); im.onload = function () { cb(im); }; im.src = URL.createObjectURL(file); }
+  function tick(now) {
+    if (!isOpen) return; raf = requestAnimationFrame(tick);
+    if (tab === 'dim' && !X.on) drawDim(now); else if (tab === 'make' && !X.on) paintMake();
+  }
+  function openKit() {
+    root.style.display = 'flex'; isOpen = true; loadThree(); checkXR(); showVoice();
+    go(seen ? (IS_VXR ? 'dim' : 'make') : 'guide'); setDim(dimN); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  }
+  function closeKit() {
+    stopSay(); stopPlay(); if (X.r && X.r.xr.getSession && X.r.xr.getSession()) X.r.xr.getSession().end();
+    isOpen = false; root.style.display = 'none'; try { localStorage.setItem('cmk_seen', '1'); } catch (e) {} seen = true;
+  }
+
+  function init() {
+    var btn = document.createElement('button'); btn.id = 'cmk-open'; btn.type = 'button'; btn.textContent = IS_VXR ? 'Studio Kit' : 'Creative Kit'; document.body.appendChild(btn);
+    root = document.createElement('div'); root.id = 'cmk-root';
+    var modeOpts = Object.keys(MODES).map(function (k) { return '<option value="' + k + '">' + MODES[k].n + '</option>'; }).join('');
+    root.innerHTML =
+      '<div id="cmk-top"><b id="cmk-brand">' + NAME + '</b><nav id="cmk-tabs">' +
+        '<button type="button" data-tab="guide">Guide</button><button type="button" data-tab="dim">Dimensions</button><button type="button" data-tab="make">Create</button></nav>' +
+        '<button type="button" id="cmk-close">Close</button></div>' +
+      '<section id="cmk-guide" class="cmk-pane"><div class="cmk-card"><h2>How to use this kit</h2>' +
+        '<div class="cmk-row"><button type="button" id="cmk-say">Play introduction (spoken)</button><button type="button" id="cmk-shut">Stop</button><span id="cmk-voice"></span></div>' +
+        '<p id="cmk-live"></p><div id="cmk-intro">' + INTRO().map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div></div></section>' +
+      '<section id="cmk-dim" class="cmk-pane"><canvas id="cmk-dc"></canvas><div class="cmk-bar">' +
+        '<span id="cmk-dn">4D</span><input id="cmk-dr" type="range" min="1" max="12" step="1" value="4">' +
+        '<button type="button" id="cmk-dp">Pause</button><button type="button" data-xr="vr" class="cmk-x">Enter VR</button><button type="button" data-xr="ar" class="cmk-x">Enter AR</button>' +
+        '<div id="cmk-dcap"></div><div class="cmk-msg"></div></div></section>' +
+      '<section id="cmk-make" class="cmk-pane"><div id="cmk-grid"><div id="cmk-ctl">' +
+        '<label>Format</label><select id="cmk-mode">' + modeOpts + '</select>' +
+        '<label>Title</label><input id="cmk-title" type="text" placeholder="Your title">' +
+        '<label>Subtitle or tagline</label><input id="cmk-sub" type="text" placeholder="Your subtitle">' +
+        '<label>Text (gist, description, or the full script for a short video)</label><textarea id="cmk-body" placeholder="Paste your text here"></textarea>' +
+        '<div class="cmk-cols"><div><label>Accent</label><input id="cmk-c1" type="color" value="#7fd1ff"></div><div><label>Background 1</label><input id="cmk-c2" type="color" value="#0b1040"></div><div><label>Background 2</label><input id="cmk-c3" type="color" value="#2b3a8f"></div></div>' +
+        '<label>Dimension signature level (0 hides it)</label><input id="cmk-lvl" type="range" min="0" max="12" step="1" value="6">' +
+        '<label>Logo image (optional, shown in the corner)</label><input id="cmk-logo" type="file" accept="image/*">' +
+        '<div id="cmk-carc" style="display:none"><label>Photo for the caricature</label><input id="cmk-photo" type="file" accept="image/*">' +
+          '<label>Exaggeration</label><input id="cmk-amt" type="range" min="0" max="0.7" step="0.05" value="0.4"><label>Color levels (16 = off)</label><input id="cmk-post" type="range" min="3" max="16" step="1" value="8"></div>' +
+        '<div id="cmk-shortc" style="display:none"><label>Video length</label><select id="cmk-tgt"><option value="0">Automatic from the text</option><option value="300">Fixed 5:00</option><option value="330">Fixed 5:30</option><option value="360">Fixed 6:00</option></select>' +
+          '<label>Voice-over recording (optional, mixed into the video)</label><input id="cmk-aud" type="file" accept="audio/*"></div>' +
+        '<div class="cmk-btns"><button type="button" id="cmk-play">Play preview</button><button type="button" id="cmk-rec">Record video</button><button type="button" id="cmk-png">Download PNG</button>' +
+          '<button type="button" id="cmk-srt">Subtitles .srt</button><button type="button" id="cmk-vtt">Subtitles .vtt</button>' +
+          '<button type="button" data-xr="vr" data-d="1" class="cmk-x">View in VR</button><button type="button" data-xr="ar" data-d="1" class="cmk-x">View in AR</button></div>' +
+        '<div class="cmk-msg" style="margin-top:8px"></div></div>' +
+        '<div id="cmk-view"><canvas id="cmk-cv"></canvas><div id="cmk-stat"></div></div></div></section>';
+    document.body.appendChild(root);
+    cvs = $('cmk-cv'); ctx = cvs.getContext('2d');
+
+    btn.addEventListener('click', openKit); $('cmk-close').addEventListener('click', closeKit);
+    Array.prototype.forEach.call(document.querySelectorAll('#cmk-tabs button'), function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-tab')); }); });
+    $('cmk-say').addEventListener('click', say); $('cmk-shut').addEventListener('click', stopSay);
+    if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', showVoice);
+
+    $('cmk-dr').addEventListener('input', function (e) { setDim(+e.target.value); });
+    $('cmk-dp').addEventListener('click', function () { dimPlay = !dimPlay; this.textContent = dimPlay ? 'Pause' : 'Play'; });
+    var dc = $('cmk-dc');
+    dc.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
+    window.addEventListener('pointerup', function () { drag = null; });
+    window.addEventListener('pointermove', function (e) { if (!drag) return; dry += (e.clientX - drag.x) * 0.01; drx += (e.clientY - drag.y) * 0.01; drag.x = e.clientX; drag.y = e.clientY; });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-xr]'), function (b) { b.addEventListener('click', function () { xrStart(b.getAttribute('data-xr'), b.getAttribute('data-d')); }); });
+
+    $('cmk-mode').addEventListener('change', onMode);
+    ['title', 'sub', 'body', 'tgt'].forEach(function (k) { $('cmk-' + k).addEventListener('input', function () { dirty = true; refreshStat(); }); });
+    $('cmk-tgt').addEventListener('change', function () { dirty = true; refreshStat(); });
+    $('cmk-logo').addEventListener('change', function (e) { loadImg(e.target.files[0], function (im) { logoImg = im; }); });
+    $('cmk-photo').addEventListener('change', function (e) { loadImg(e.target.files[0], function (im) { photoImg = im; buildCar(); }); });
+    $('cmk-amt').addEventListener('change', buildCar); $('cmk-post').addEventListener('change', buildCar);
+    $('cmk-play').addEventListener('click', function () { if (tl != null) stopPlay(); else startPlay(); });
+    $('cmk-rec').addEventListener('click', record);
+    $('cmk-png').addEventListener('click', function () { paintMake(); cvs.toBlob(function (b) { dl(b, 'cm-' + mode() + '.png'); }, 'image/png'); });
+    $('cmk-srt').addEventListener('click', function () { dl(new Blob([subs('srt')], { type: 'text/plain' }), 'cm-subtitles.srt'); });
+    $('cmk-vtt').addEventListener('click', function () { dl(new Blob([subs('vtt')], { type: 'text/vtt' }), 'cm-subtitles.vtt'); });
+    $('cmk-mode').value = 'logo'; onMode();
+  }
+  if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
 </body>
 </html>
 	
