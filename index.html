@@ -7304,7 +7304,6 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
 #vxa-wrap{position:relative;width:100%;max-width:430px}
 @media print{#vxa-bar,#vxa-ov{display:none!important}}
 </style>
-<script>
 (function(){
 if(window.__VXA_V1)return;window.__VXA_V1=1;
 var C=Object.assign({brand:'Vistara XR',accent:'',autoOpen:'',required:false,bar:true,redirect:'',loginUrl:'',signupUrl:'',resetUrl:'',logoutUrl:'',meUrl:'',credentials:'include',terms:'',privacy:'',storeToken:false},window.VISTARA_AUTH||{});
@@ -7436,6 +7435,85 @@ window.VistaraAuth={open:function(t){if(!cur)open(t)},close:close,logout:logout,
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
+	<!-- VistaraXR: Guest / Account dual entry (additive) -->
+<style>
+  .vxr-guest-wrap{margin:0 0 14px;padding:0;text-align:center}
+  .vxr-guest-btn{width:100%;padding:13px 16px;border-radius:12px;border:1px solid rgba(120,200,255,.55);
+    background:linear-gradient(135deg,#2b3a8f,#3b4fd0);color:#fff;font:600 15px/1.2 inherit;font-family:inherit;
+    cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .vxr-guest-btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(80,120,255,.35)}
+  .vxr-guest-note{display:block;margin-top:6px;font-size:12px;opacity:.7}
+  .vxr-or{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:12px;opacity:.6}
+  .vxr-or:before,.vxr-or:after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}
+  #vxr-account-pill{position:fixed;top:14px;right:14px;z-index:2147483647;display:none;padding:9px 16px;
+    border-radius:999px;border:1px solid rgba(120,200,255,.55);background:#16206b;color:#fff;
+    font:600 13px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+</style>
+
+<button id="vxr-account-pill" type="button" data-vxr>Sign in / Create account</button>
+
+<script>
+(function () {
+  'use strict';
+  var FLAG = 'vxr_guest_mode';
+  var GATE_TEXT = /create your account|sign in|log in|login|welcome back|unlock/i;
+  var gate = null;
+
+  function isGuest() { try { return sessionStorage.getItem(FLAG) === '1'; } catch (e) { return false; } }
+  function setGuest(v) { try { v ? sessionStorage.setItem(FLAG, '1') : sessionStorage.removeItem(FLAG); } catch (e) {} }
+
+  function findGate(h) {
+    var el = h.closest('form,dialog,aside,[role=dialog]') || h.parentElement, n = el;
+    while (n && n !== document.body) {
+      var p = getComputedStyle(n).position;
+      if (p === 'fixed' || p === 'absolute' || p === 'sticky') return n;
+      n = n.parentElement;
+    }
+    return el;
+  }
+
+  function enterGuest() {
+    setGuest(true);
+    window.VISTARA_GUEST = true;
+    if (gate) { gate.setAttribute('data-vxr-hidden', '1'); gate.style.display = 'none'; }
+    document.getElementById('vxr-account-pill').style.display = 'block';
+    document.dispatchEvent(new CustomEvent('vistaraxr:guest', { detail: { guest: true } }));
+  }
+
+  function showAccount() {
+    setGuest(false);
+    window.VISTARA_GUEST = false;
+    if (gate) { gate.style.display = ''; gate.removeAttribute('data-vxr-hidden'); }
+    document.getElementById('vxr-account-pill').style.display = 'none';
+  }
+
+  function inject() {
+    var heads = document.querySelectorAll('h1,h2,h3');
+    for (var i = 0; i < heads.length; i++) {
+      var h = heads[i];
+      if (h.closest('[data-vxr]') || !GATE_TEXT.test(h.textContent || '')) continue;
+      var g = findGate(h);
+      if (g.querySelector('.vxr-guest-wrap')) { gate = g; continue; }
+      gate = g;
+      var wrap = document.createElement('div');
+      wrap.className = 'vxr-guest-wrap';
+      wrap.setAttribute('data-vxr', '');
+      wrap.innerHTML =
+        '<button type="button" class="vxr-guest-btn">Continue as guest</button>' +
+        '<span class="vxr-guest-note">No account needed. Nothing is saved to a login.</span>' +
+        '<div class="vxr-or">or create / use an account below</div>';
+      wrap.querySelector('button').addEventListener('click', enterGuest);
+      h.insertAdjacentElement('afterend', wrap);
+      if (isGuest()) enterGuest();
+    }
+  }
+
+  document.getElementById('vxr-account-pill').addEventListener('click', showAccount);
+  new MutationObserver(inject).observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject); else inject();
+})();
+</script>
+<!-- /VistaraXR dual entry -->
 </body>
 </html>
 	
